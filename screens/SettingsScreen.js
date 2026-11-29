@@ -28,9 +28,6 @@ export default function SettingsScreen({ navigation }) {
     );
   };
 
-export default function SettingsScreen({ navigation }) {
-  const [pushNotifications, setPushNotifications] = useState(true);
-
   return (
     <View style={styles.container}>
       {/* Header */}

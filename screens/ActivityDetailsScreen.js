@@ -4,14 +4,19 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { activityAPI } from '../services/api';
 
 export default function ActivityDetailsScreen({ route, navigation }) {
-  const { activityId } = route.params;
+  const { activityId } = route.params || {};
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
   const [activity, setActivity] = useState(null);
 
   useEffect(() => {
+    if (!activityId) {
+      Alert.alert('Error', 'Invalid activity ID');
+      navigation.goBack();
+      return;
+    }
     fetchActivityDetails();
-  }, []);
+  }, [activityId]);
 
   const fetchActivityDetails = async () => {
     try {
@@ -19,7 +24,7 @@ export default function ActivityDetailsScreen({ route, navigation }) {
       const response = await activityAPI.getActivityById(activityId);
       
       if (response.success) {
-        setActivity(response.data);
+        setActivity(response.activity); // Backend returns 'activity' not 'data'
       }
     } catch (error) {
       console.error('Error fetching activity details:', error);

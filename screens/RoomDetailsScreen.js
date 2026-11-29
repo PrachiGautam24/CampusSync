@@ -4,13 +4,26 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { roomAPI } from '../services/api';
 
 export default function RoomDetailsScreen({ route, navigation }) {
-  const { roomId } = route.params;
-  const [loading, setLoading] = useState(true);
-  const [room, setRoom] = useState(null);
+  const { roomId, room: roomParam, date, time } = route.params || {};
+  const [loading, setLoading] = useState(!roomParam);
+  const [room, setRoom] = useState(roomParam || null);
 
   useEffect(() => {
+    // If we have the room object already, don't fetch
+    if (roomParam) {
+      setRoom(roomParam);
+      setLoading(false);
+      return;
+    }
+    
+    // Otherwise fetch by ID
+    if (!roomId) {
+      Alert.alert('Error', 'Invalid room information');
+      navigation.goBack();
+      return;
+    }
     fetchRoomDetails();
-  }, []);
+  }, [roomId, roomParam]);
 
   const fetchRoomDetails = async () => {
     try {

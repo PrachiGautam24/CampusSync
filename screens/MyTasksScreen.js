@@ -20,8 +20,8 @@ export default function MyTasksScreen({ navigation }) {
       const response = await taskAPI.getMyTasks();
       
       if (response.success) {
-        setCreatedTasks(response.createdTasks || []);
-        setAcceptedTasks(response.acceptedTasks || []);
+        setCreatedTasks(response.createdTasks?.tasks || []);
+        setAcceptedTasks(response.acceptedTasks?.tasks || []);
       }
     } catch (error) {
       console.error('Failed to fetch tasks:', error);
@@ -36,7 +36,7 @@ export default function MyTasksScreen({ navigation }) {
     setRefreshing(false);
   };
 
-  const tasks = activeTab === 'created' ? createdTasks : acceptedTasks;
+  const tasks = activeTab === 'created' ? (createdTasks || []) : (acceptedTasks || []);
 
   return (
     <View style={styles.container}>

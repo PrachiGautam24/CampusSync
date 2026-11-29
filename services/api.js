@@ -165,11 +165,6 @@ export const lostFoundAPI = {
 // Timetable API
 export const timetableAPI = {
   syncTimetable: () => api.post('/timetable/sync'),
-};
-
-// Timetable API
-export const timetableAPI = {
-  syncTimetable: () => api.post('/timetable/sync'),
   getTodayTimetable: () => api.get('/timetable/today'),
   getRoomTimetable: (roomNumber) => api.get(`/timetable/room/${roomNumber}`),
   getAvailableRoomsNow: () => api.get('/timetable/available-now'),

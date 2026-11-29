@@ -108,7 +108,7 @@ export default function HelpHubScreen({ navigation }) {
             <TouchableOpacity
               key={task.id}
               style={styles.taskCard}
-              onPress={() => navigation.navigate('TaskDetails', { task })}
+              onPress={() => navigation.navigate('TaskDetails', { taskId: task.id })}
             >
               <View style={styles.taskIconContainer}>
                 <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">

@@ -44,8 +44,8 @@ export default function DashboardScreen({ route, navigation }) {
       });
 
       // Set the first upcoming activity
-      if (activitiesRes.data && activitiesRes.data.length > 0) {
-        setUpcomingActivity(activitiesRes.data[0]);
+      if (activitiesRes.activities && activitiesRes.activities.length > 0) {
+        setUpcomingActivity(activitiesRes.activities[0]);
       }
 
     } catch (error) {

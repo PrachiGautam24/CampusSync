@@ -4,14 +4,19 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { taskAPI } from '../services/api';
 
 export default function TaskDetailsScreen({ route, navigation }) {
-  const { taskId } = route.params;
+  const { taskId } = route.params || {};
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [task, setTask] = useState(null);
 
   useEffect(() => {
+    if (!taskId) {
+      Alert.alert('Error', 'Invalid task ID');
+      navigation.goBack();
+      return;
+    }
     fetchTaskDetails();
-  }, []);
+  }, [taskId]);
 
   const fetchTaskDetails = async () => {
     try {

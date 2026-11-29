@@ -139,7 +139,7 @@ export default function ActivityLookupScreen({ navigation }) {
               <TouchableOpacity
                 key={activity._id}
                 style={styles.activityCard}
-                onPress={() => navigation.navigate('ActivityDetails', { activity })}
+                onPress={() => navigation.navigate('ActivityDetails', { activityId: activity._id })}
               >
                 <View style={styles.activityIconContainer}>
                   {activity.imageUrl ? (

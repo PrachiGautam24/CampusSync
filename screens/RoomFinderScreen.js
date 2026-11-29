@@ -4,6 +4,38 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { useBookings } from '../BookingContext';
 import { roomAPI, bookingAPI } from '../services/api';
 
+// Date options for picker
+const dates = [
+  'Mon, 20 Oct',
+  'Tue, 21 Oct',
+  'Wed, 22 Oct',
+  'Thu, 23 Oct',
+  'Fri, 24 Oct',
+  'Sat, 25 Oct',
+  'Sun, 26 Oct',
+];
+
+// Time slot options for picker
+const times = [
+  '8:00 AM – 10:00 AM',
+  '10:00 AM – 12:00 PM',
+  '12:00 PM – 2:00 PM',
+  '2:00 PM – 4:00 PM',
+  '4:00 PM – 6:00 PM',
+  '6:00 PM – 8:00 PM',
+];
+
+// Building block options for picker
+const blocks = [
+  'All Blocks',
+  'Block A',
+  'Block B',
+  'Block C',
+  'Block D',
+  'Block E',
+  'Block F',
+];
+
 export default function RoomFinderScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('find'); // 'find' or 'bookings'
   const [bookingTab, setBookingTab] = useState('upcoming'); // 'upcoming' or 'past'

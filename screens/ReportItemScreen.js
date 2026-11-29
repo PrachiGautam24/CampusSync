@@ -3,15 +3,29 @@ import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { lostFoundAPI } from '../services/api';
 
+// Location options
+const locations = ['Block A', 'Block B', 'Block C', 'Library', 'Cafeteria', 'Sports Complex', 'Parking Lot'];
+
+// Date & Time options
+const dateTimes = [
+  'Today, 9:00 AM',
+  'Today, 12:00 PM',
+  'Today, 3:00 PM',
+  'Today, 6:00 PM',
+  'Yesterday, 9:00 AM',
+  'Yesterday, 3:00 PM',
+  'Day Before Yesterday',
+];
+
 export default function ReportItemScreen({ navigation }) {
   const [reportType, setReportType] = useState('lost'); // 'lost' or 'found'
   const [itemName, setItemName] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
+  const [dateTime, setDateTime] = useState('');
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [showDateTimePicker, setShowDateTimePicker] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const locations = ['Block A', 'Block B', 'Block C', 'Library', 'Cafeteria', 'Sports Complex', 'Parking Lot'];
 
   const handleSubmit = async () => {
     try {
