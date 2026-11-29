@@ -2,18 +2,42 @@ import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
 import { useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Ellipse, Rect } from 'react-native-svg';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width: screenWidth, height } = Dimensions.get('window');
 const width = Platform.OS === 'web' ? 390 : screenWidth;
 
 export default function SplashScreen({ navigation }) {
   useEffect(() => {
-    const timer = setTimeout(() => {
-      navigation.replace('RoleSelection');
-    }, 3000);
-
-    return () => clearTimeout(timer);
+    checkAuth();
   }, [navigation]);
+
+  const checkAuth = async () => {
+    try {
+      // Wait minimum 2 seconds for splash animation
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Check if user is already logged in
+      const token = await AsyncStorage.getItem('authToken');
+      const userStr = await AsyncStorage.getItem('user');
+      
+      if (token && userStr) {
+        const user = JSON.parse(userStr);
+        // User is logged in, go to appropriate dashboard
+        if (user.role === 'teacher') {
+          navigation.replace('TeacherDashboard', { userName: user.name });
+        } else {
+          navigation.replace('Dashboard', { userName: user.name });
+        }
+      } else {
+        // No auth, go to role selection
+        navigation.replace('RoleSelection');
+      }
+    } catch (error) {
+      console.error('Auth check error:', error);
+      navigation.replace('RoleSelection');
+    }
+  };
 
   return (
     <View style={styles.container}>

@@ -1,6 +1,7 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert, Switch } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert, Switch, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import { taskAPI } from '../services/api';
 
 export default function CreateTaskScreen({ navigation }) {
   const [isTeacherTask, setIsTeacherTask] = useState(false);
@@ -9,11 +10,12 @@ export default function CreateTaskScreen({ navigation }) {
   const [category, setCategory] = useState('Technical');
   const [priority, setPriority] = useState('High');
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const categories = ['Academic', 'Technical', 'Admin'];
+  const categories = ['Academic', 'Technical', 'General'];
   const priorities = ['Low', 'Medium', 'High'];
 
-  const handlePostTask = () => {
+  const handlePostTask = async () => {
     if (!title.trim()) {
       Alert.alert('Error', 'Please enter a task title');
       return;
@@ -23,16 +25,36 @@ export default function CreateTaskScreen({ navigation }) {
       return;
     }
 
-    Alert.alert(
-      'Task Posted!',
-      'Your task has been successfully posted',
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]
-    );
+    setLoading(true);
+    try {
+      const response = await taskAPI.createTask({
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        priority,
+        isTeacherTask,
+      });
+
+      if (response.success) {
+        Alert.alert(
+          'Task Posted!',
+          'Your task has been successfully posted and is now visible to others',
+          [
+            {
+              text: 'OK',
+              onPress: () => navigation.goBack(),
+            },
+          ]
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        'Failed to Post Task',
+        error.message || 'Could not post the task. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -129,8 +151,16 @@ export default function CreateTaskScreen({ navigation }) {
         </View>
 
         {/* Post Task Button */}
-        <TouchableOpacity style={styles.postButton} onPress={handlePostTask}>
-          <Text style={styles.postButtonText}>Post Task</Text>
+        <TouchableOpacity 
+          style={[styles.postButton, loading && styles.postButtonDisabled]} 
+          onPress={handlePostTask}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.postButtonText}>Post Task</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
 
@@ -292,6 +322,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 12,
+  },
+  postButtonDisabled: {
+    backgroundColor: '#A8A3F0',
+    opacity: 0.7,
   },
   postButtonText: {
     color: 'white',

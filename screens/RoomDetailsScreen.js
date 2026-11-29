@@ -1,89 +1,81 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { roomAPI } from '../services/api';
 
 export default function RoomDetailsScreen({ route, navigation }) {
-  const { room, date, time } = route.params;
+  const { roomId } = route.params;
+  const [loading, setLoading] = useState(true);
+  const [room, setRoom] = useState(null);
 
-  const roomDetails = {
-    'A-101': {
-      capacity: 60,
-      type: 'Lecture Hall',
-      amenities: ['Smart/LED TV', 'Projector', 'AC', 'WiFi'],
-      upcomingClasses: [
-        { time: '10:00 AM – 11:00 AM', subject: 'ESD 5', type: 'Lecture' },
-        { time: '2:00 PM – 3:00 PM', subject: 'CSE 5A', type: 'Lab' },
-      ],
-    },
-    'A-102': {
-      capacity: 40,
-      type: 'Classroom',
-      amenities: ['Projector', 'AC', 'WiFi'],
-      upcomingClasses: [
-        { time: '9:00 AM – 10:00 AM', subject: 'Math 101', type: 'Lecture' },
-      ],
-    },
-    'A-103': {
-      capacity: 40,
-      type: 'Classroom',
-      amenities: ['Whiteboard', 'AC', 'WiFi'],
-      upcomingClasses: [],
-    },
-    'B-201': {
-      capacity: 30,
-      type: 'Lab',
-      amenities: ['Computers', 'Projector', 'AC', 'WiFi'],
-      upcomingClasses: [
-        { time: '1:00 PM – 3:00 PM', subject: 'CSE Lab', type: 'Lab' },
-      ],
-    },
-    'B-202': {
-      capacity: 30,
-      type: 'Lab',
-      amenities: ['Computers', 'AC', 'WiFi'],
-      upcomingClasses: [],
-    },
-    'C-301': {
-      capacity: 25,
-      type: 'Seminar Room',
-      amenities: ['Smart TV', 'AC', 'WiFi', 'Video Conference'],
-      upcomingClasses: [],
-    },
+  useEffect(() => {
+    fetchRoomDetails();
+  }, []);
+
+  const fetchRoomDetails = async () => {
+    try {
+      setLoading(true);
+      const response = await roomAPI.getRoomById(roomId);
+      
+      if (response.success) {
+        setRoom(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching room details:', error);
+      Alert.alert('Error', error.message || 'Failed to load room details');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const details = roomDetails[room.name] || roomDetails['A-101'];
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#5B4FED" />
+          <Text style={styles.loadingText}>Loading room details...</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (!room) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.errorText}>Room not found</Text>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Room Image with Back Button */}
-        <View style={styles.imageContainer}>
-          <Image
-            source={{ uri: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=800&q=80' }}
-            style={styles.roomImage}
-            resizeMode="cover"
-          />
-          
-          {/* Overlay Buttons */}
+        {/* Header with Back Button */}
+        <View style={styles.header}>
           <TouchableOpacity 
-            style={styles.backButtonOverlay}
+            style={styles.backButtonHeader}
             onPress={() => navigation.goBack()}
           >
             <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <Path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="#1F2937" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </Svg>
           </TouchableOpacity>
-
-          <TouchableOpacity style={styles.bookmarkButton}>
-            <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <Path d="M19 21L12 16L5 21V5C5 4.46957 5.21071 3.96086 5.58579 3.58579C5.96086 3.21071 6.46957 3 7 3H17C17.5304 3 18.0391 3.21071 18.4142 3.58579C18.7893 3.96086 19 4.46957 19 5V21Z" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            </Svg>
-          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Room Details</Text>
+          <View style={{ width: 40 }} />
         </View>
 
         {/* Room Info */}
         <View style={styles.content}>
           <Text style={styles.roomName}>{room.name}</Text>
-          <Text style={styles.roomLocation}>{room.block} · {details.type}</Text>
+          <Text style={styles.roomLocation}>{room.block} · {room.type}</Text>
 
           {/* Capacity and Type */}
           <View style={styles.infoRow}>
@@ -94,7 +86,7 @@ export default function RoomDetailsScreen({ route, navigation }) {
               </Svg>
               <View>
                 <Text style={styles.infoLabel}>Capacity</Text>
-                <Text style={styles.infoValue}>{details.capacity}</Text>
+                <Text style={styles.infoValue}>{room.capacity}</Text>
               </View>
             </View>
 
@@ -106,50 +98,39 @@ export default function RoomDetailsScreen({ route, navigation }) {
               </Svg>
               <View>
                 <Text style={styles.infoLabel}>Type</Text>
-                <Text style={styles.infoValue}>{details.type}</Text>
+                <Text style={styles.infoValue}>{room.type}</Text>
               </View>
             </View>
           </View>
 
           {/* Amenities */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <Circle cx="10" cy="10" r="7" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
-                <Path d="M10 7V10L12 12" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-              </Svg>
-              <Text style={styles.sectionTitle}>Amenities</Text>
-            </View>
-            <Text style={styles.amenitiesText}>{details.amenities.join(' · ')}</Text>
-          </View>
-
-          {/* Upcoming Classes */}
-          {details.upcomingClasses.length > 0 && (
+          {room.amenities && room.amenities.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Upcoming Classes</Text>
-              {details.upcomingClasses.map((classItem, index) => (
-                <View key={index} style={styles.classItem}>
-                  <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <Rect x="3" y="4" width="14" height="13" rx="2" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
-                    <Path d="M3 8H17" stroke="#6B7280" strokeWidth="1.5"/>
-                    <Path d="M7 2V6" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-                    <Path d="M13 2V6" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-                  </Svg>
-                  <View style={styles.classInfo}>
-                    <Text style={styles.classTime}>{classItem.time}</Text>
-                    <Text style={styles.classSubject}>{classItem.subject} · {classItem.type}</Text>
-                  </View>
-                </View>
-              ))}
+              <View style={styles.sectionHeader}>
+                <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <Circle cx="10" cy="10" r="7" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
+                  <Path d="M10 7V10L12 12" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
+                </Svg>
+                <Text style={styles.sectionTitle}>Amenities</Text>
+              </View>
+              <Text style={styles.amenitiesText}>{room.amenities.join(' · ')}</Text>
+            </View>
+          )}
+
+          {/* Floor */}
+          {room.floor && (
+            <View style={styles.section}>
+              <Text style={styles.infoLabel}>Floor</Text>
+              <Text style={styles.infoValue}>{room.floor}</Text>
             </View>
           )}
 
           {/* Book Room Button */}
           <TouchableOpacity 
             style={styles.bookRoomButton}
-            onPress={() => navigation.navigate('ConfirmBooking', { room, date, time, details })}
+            onPress={() => navigation.navigate('ConfirmBooking', { room })}
           >
-            <Text style={styles.bookRoomButtonText}>Book Room</Text>
+            <Text style={styles.bookRoomButtonText}>Book This Room</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -161,6 +142,45 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#9CA3AF',
+    fontFamily: 'Inter_400Regular',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#EF4444',
+    marginBottom: 16,
+    fontFamily: 'Inter_500Medium',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 50,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  backButtonHeader: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+    fontFamily: 'Inter_600SemiBold',
   },
   imageContainer: {
     position: 'relative',

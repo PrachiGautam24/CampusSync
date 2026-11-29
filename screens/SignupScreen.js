@@ -1,17 +1,20 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function SignupScreen({ navigation }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState('Student');
+  const [selectedRole, setSelectedRole] = useState('student');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { signup } = useAuth();
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!fullName || !email || !password || !confirmPassword) {
       Alert.alert('Error', 'Please fill all fields');
       return;
@@ -22,13 +25,49 @@ export default function SignupScreen({ navigation }) {
       return;
     }
 
-    if (!email.includes('@') || !email.includes('.edu')) {
-      Alert.alert('Error', 'Please use a valid college email ID');
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters long');
       return;
     }
 
-    // Navigate to verify email screen
-    navigation.navigate('VerifyEmail', { email });
+    if (!email.includes('@')) {
+      Alert.alert('Error', 'Please use a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await signup({
+        name: fullName,
+        email,
+        password,
+        role: selectedRole
+      });
+
+      if (response.success) {
+        // Navigate to verify email screen
+        Alert.alert(
+          'Success',
+          'Account created! Please verify your email.',
+          [
+            {
+              text: 'OK',
+              onPress: () => navigation.navigate('VerifyEmail', { 
+                email,
+                verificationCode: response.verificationCode // For demo purposes
+              })
+            }
+          ]
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        'Registration Failed',
+        error.message || 'Could not create account. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -150,7 +189,7 @@ export default function SignupScreen({ navigation }) {
           <View style={styles.roleContainer}>
             <Text style={styles.roleLabel}>Select Role</Text>
             <View style={styles.roleButtons}>
-              {['Student', 'Teacher', 'Admin'].map((role) => (
+              {['student', 'teacher', 'admin'].map((role) => (
                 <TouchableOpacity
                   key={role}
                   style={[
@@ -163,7 +202,7 @@ export default function SignupScreen({ navigation }) {
                     styles.roleButtonText,
                     selectedRole === role && styles.roleButtonTextActive
                   ]}>
-                    {role}
+                    {role.charAt(0).toUpperCase() + role.slice(1)}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -171,8 +210,16 @@ export default function SignupScreen({ navigation }) {
           </View>
 
           {/* Register Button */}
-          <TouchableOpacity style={styles.registerButton} onPress={handleRegister}>
-            <Text style={styles.registerButtonText}>Register</Text>
+          <TouchableOpacity 
+            style={[styles.registerButton, loading && styles.registerButtonDisabled]} 
+            onPress={handleRegister}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text style={styles.registerButtonText}>Register</Text>
+            )}
           </TouchableOpacity>
 
           {/* Login Link */}
@@ -291,6 +338,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 10,
+  },
+  registerButtonDisabled: {
+    backgroundColor: '#A8A3F0',
+    opacity: 0.7,
   },
   registerButtonText: {
     color: 'white',

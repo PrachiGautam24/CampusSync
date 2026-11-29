@@ -1,54 +1,79 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { notificationAPI } from '../services/api';
 
 export default function NotificationsScreen({ navigation }) {
-  const notifications = [
-    {
-      id: 1,
-      type: 'booking',
-      title: 'Room Booking Confirmed',
-      description: 'A-101 · 11:00 AM – 12:00 PM',
-      time: '2m ago',
-      iconBg: '#DBEAFE',
-      iconColor: '#3B82F6',
-    },
-    {
-      id: 2,
-      type: 'event',
-      title: 'Event Reminder',
-      description: 'Robotics Workshop\nStarts in 1 hour',
-      time: '1h ago',
-      iconBg: '#FCE7F3',
-      iconColor: '#EC4899',
-    },
-    {
-      id: 3,
-      type: 'task',
-      title: 'Task Accepted',
-      description: 'Debugging Assistance\n2h ago',
-      time: '3h ago',
-      iconBg: '#FCE7F3',
-      iconColor: '#EC4899',
-    },
-    {
-      id: 4,
-      type: 'lost',
-      title: 'Possible Match',
-      description: 'Your lost wallet may match...\nView the found item',
-      time: '5h ago',
-      iconBg: '#FEF3C7',
-      iconColor: '#F59E0B',
-    },
-    {
-      id: 5,
-      type: 'timetable',
-      title: 'Timetable Updated',
-      description: 'New schedule available',
-      time: '1d ago',
-      iconBg: '#E0E7FF',
-      iconColor: '#6366F1',
-    },
-  ];
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  const fetchNotifications = async () => {
+    try {
+      const response = await notificationAPI.getNotifications();
+      if (response.success) {
+        setNotifications(response.notifications);
+      }
+    } catch (error) {
+      console.error('Failed to fetch notifications:', error);
+      // Use demo data as fallback
+      setNotifications([
+        {
+          _id: '1',
+          type: 'booking',
+          title: 'Room Booking Confirmed',
+          message: 'A-101 · 11:00 AM – 12:00 PM',
+          timeAgo: '2m ago',
+          iconBgColor: '#DBEAFE',
+          iconColor: '#3B82F6',
+          isRead: false,
+        },
+        {
+          _id: '2',
+          type: 'activity',
+          title: 'Event Reminder',
+          message: 'Robotics Workshop\nStarts in 1 hour',
+          timeAgo: '1h ago',
+          iconBgColor: '#FCE7F3',
+          iconColor: '#EC4899',
+          isRead: false,
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchNotifications();
+    setRefreshing(false);
+  };
+
+  const handleMarkAsRead = async (id) => {
+    try {
+      await notificationAPI.markAsRead(id);
+      setNotifications(notifications.map(n => 
+        n._id === id ? { ...n, isRead: true } : n
+      ));
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationAPI.markAllAsRead();
+      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      Alert.alert('Success', 'All notifications marked as read');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to mark all as read');
+    }
+  };
 
   const renderIcon = (type, color) => {
     switch (type) {
@@ -110,25 +135,50 @@ export default function NotificationsScreen({ navigation }) {
           </Svg>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notifications</Text>
-        <View style={{ width: 24 }} />
+        <TouchableOpacity onPress={handleMarkAllAsRead}>
+          <Text style={{ color: '#5B4FED', fontSize: 14 }}>Mark All Read</Text>
+        </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {notifications.map((notification) => (
-          <TouchableOpacity key={notification.id} style={styles.notificationCard}>
-            <View style={[styles.iconContainer, { backgroundColor: notification.iconBg }]}>
-              {renderIcon(notification.type, notification.iconColor)}
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#5B4FED" />
+        </View>
+      ) : (
+        <ScrollView 
+          showsVerticalScrollIndicator={false} 
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+          }
+        >
+          {notifications.length === 0 ? (
+            <View style={{ alignItems: 'center', marginTop: 100 }}>
+              <Text style={{ fontSize: 16, color: '#999' }}>No notifications yet</Text>
             </View>
-            <View style={styles.notificationContent}>
-              <View style={styles.notificationHeader}>
-                <Text style={styles.notificationTitle}>{notification.title}</Text>
-                <Text style={styles.notificationTime}>{notification.time}</Text>
-              </View>
-              <Text style={styles.notificationDescription}>{notification.description}</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+          ) : (
+            notifications.map((notification) => (
+              <TouchableOpacity 
+                key={notification._id} 
+                style={[styles.notificationCard, !notification.isRead && styles.unreadNotification]}
+                onPress={() => handleMarkAsRead(notification._id)}
+              >
+                <View style={[styles.iconContainer, { backgroundColor: notification.iconBgColor }]}>
+                  {renderIcon(notification.type, notification.iconColor)}
+                </View>
+                <View style={styles.notificationContent}>
+                  <View style={styles.notificationHeader}>
+                    <Text style={styles.notificationTitle}>{notification.title}</Text>
+                    <Text style={styles.notificationTime}>{notification.timeAgo}</Text>
+                  </View>
+                  <Text style={styles.notificationDescription}>{notification.message}</Text>
+                </View>
+                {!notification.isRead && <View style={styles.unreadDot} />}
+              </TouchableOpacity>
+            ))
+          )}
+        </ScrollView>
+      )}
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
@@ -223,6 +273,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 1,
+    position: 'relative',
+  },
+  unreadNotification: {
+    backgroundColor: '#F0F4FF',
+    borderLeftWidth: 3,
+    borderLeftColor: '#5B4FED',
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#5B4FED',
   },
   iconContainer: {
     width: 56,

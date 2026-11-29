@@ -1,46 +1,55 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { lostFoundAPI } from '../services/api';
 
 export default function ReportItemScreen({ navigation }) {
-  const [reportType, setReportType] = useState('Lost'); // 'Lost' or 'Found'
+  const [reportType, setReportType] = useState('lost'); // 'lost' or 'found'
   const [itemName, setItemName] = useState('');
+  const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
-  const [dateTime, setDateTime] = useState('');
   const [showLocationPicker, setShowLocationPicker] = useState(false);
-  const [showDateTimePicker, setShowDateTimePicker] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const locations = ['Block A', 'Block B', 'Block C', 'Library', 'Cafeteria', 'Sports Complex', 'Parking Lot'];
-  const dateTimes = ['Today, 9:00 AM', 'Today, 11:00 AM', 'Today, 2:00 PM', 'Yesterday, 3:00 PM', 'Oct 19, 10:00 AM'];
 
-  const handleSubmit = () => {
-    if (!itemName.trim()) {
-      Alert.alert('Error', 'Please enter an item name');
-      return;
-    }
-    if (!location) {
-      Alert.alert('Error', 'Please select a location');
-      return;
-    }
-    if (!dateTime) {
-      Alert.alert('Error', 'Please select date & time');
-      return;
-    }
+  const handleSubmit = async () => {
+    try {
+      if (!itemName.trim()) {
+        Alert.alert('Error', 'Please enter an item name');
+        return;
+      }
+      if (!location) {
+        Alert.alert('Error', 'Please select a location');
+        return;
+      }
 
-    const message = reportType === 'Lost' 
-      ? 'Your lost item report has been submitted. All users will be notified to help find your item.'
-      : 'Your found item report has been submitted. The owner will be notified if a match is found.';
+      setSubmitting(true);
+      const response = await lostFoundAPI.reportItem({
+        itemName: itemName.trim(),
+        description: description.trim() || 'No description provided',
+        location,
+        status: reportType, // 'lost' or 'found'
+        category: 'other'
+      });
 
-    Alert.alert(
-      'Report Submitted!',
-      message,
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]
-    );
+      if (response.success) {
+        const message = reportType === 'lost' 
+          ? 'Your lost item report has been submitted. All users will be notified to help find your item.'
+          : 'Your found item report has been submitted. The owner will be notified if a match is found.';
+
+        Alert.alert(
+          'Report Submitted!',
+          message,
+          [{ text: 'OK', onPress: () => navigation.goBack() }]
+        );
+      }
+    } catch (error) {
+      console.error('Error submitting report:', error);
+      Alert.alert('Error', error.message || 'Failed to submit report');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

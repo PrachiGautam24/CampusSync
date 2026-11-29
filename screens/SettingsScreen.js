@@ -1,6 +1,32 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, Alert } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Circle } from 'react-native-svg';
+import { useAuth } from '../contexts/AuthContext';
+
+export default function SettingsScreen({ navigation }) {
+  const [pushNotifications, setPushNotifications] = useState(true);
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel'
+        },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            navigation.replace('Login');
+          }
+        }
+      ]
+    );
+  };
 
 export default function SettingsScreen({ navigation }) {
   const [pushNotifications, setPushNotifications] = useState(true);
@@ -97,7 +123,7 @@ export default function SettingsScreen({ navigation }) {
         {/* Log Out Button */}
         <TouchableOpacity 
           style={styles.logoutButton}
-          onPress={() => navigation.navigate('Login')}
+          onPress={handleLogout}
         >
           <Svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={styles.logoutIcon}>
             <Path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>

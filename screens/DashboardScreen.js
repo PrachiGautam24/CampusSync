@@ -1,8 +1,86 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { bookingAPI, activityAPI, notificationAPI, timetableAPI } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function DashboardScreen({ route, navigation }) {
-  const { userName = 'Prachi' } = route.params || {};
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState({
+    todayClasses: 0,
+    upcomingBookings: 0,
+    unreadNotifications: 0
+  });
+  const [upcomingActivity, setUpcomingActivity] = useState(null);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+
+      // Fetch multiple data sources in parallel
+      const [bookingsRes, activitiesRes, notificationsRes] = await Promise.all([
+        bookingAPI.getUpcoming().catch(() => ({ success: true, data: [] })),
+        activityAPI.getActivities({ limit: 1 }).catch(() => ({ success: true, data: [] })),
+        notificationAPI.getUnreadCount().catch(() => ({ success: true, count: 0 }))
+      ]);
+
+      // Calculate stats
+      const todayBookings = bookingsRes.data?.filter(booking => {
+        const bookingDate = new Date(booking.date);
+        const today = new Date();
+        return bookingDate.toDateString() === today.toDateString();
+      }) || [];
+
+      setStats({
+        todayClasses: todayBookings.length,
+        upcomingBookings: bookingsRes.data?.length || 0,
+        unreadNotifications: notificationsRes.count || 0
+      });
+
+      // Set the first upcoming activity
+      if (activitiesRes.data && activitiesRes.data.length > 0) {
+        setUpcomingActivity(activitiesRes.data[0]);
+      }
+
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      Alert.alert('Error', 'Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchDashboardData();
+    setRefreshing(false);
+  };
+
+  const formatActivityDate = (dateStr) => {
+    const date = new Date(dateStr);
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === tomorrow.toDateString()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+  };
+
+  const formatActivityTime = (dateStr) => {
+    const date = new Date(dateStr);
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
 
   const quickActions = [
     { id: 1, name: 'Find Rooms', icon: 'rooms', color: '#E8E5FF', screen: 'RoomFinder' },
@@ -52,50 +130,75 @@ export default function DashboardScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hello, {userName}! 👋</Text>
-            <Text style={styles.subGreeting}>Good to see you back</Text>
-          </View>
-          <View style={styles.headerRight}>
-            <TouchableOpacity 
-              style={styles.notificationButton}
-              onPress={() => navigation.navigate('Notifications')}
-            >
-              <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <Path d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                <Path d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </Svg>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.profilePicture}
-              onPress={() => navigation.navigate('Profile')}
-            >
-              <Text style={styles.profileInitial}>P</Text>
-            </TouchableOpacity>
-          </View>
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#5B4FED" />
+          <Text style={styles.loadingText}>Loading dashboard...</Text>
         </View>
+      ) : (
+        <ScrollView 
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+          }
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.greeting}>Hello, {user?.name || 'Student'}! 👋</Text>
+              <Text style={styles.subGreeting}>Good to see you back</Text>
+            </View>
+            <View style={styles.headerRight}>
+              <TouchableOpacity 
+                style={styles.notificationButton}
+                onPress={() => navigation.navigate('Notifications')}
+              >
+                <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <Path d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+                  <Path d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </Svg>
+                {stats.unreadNotifications > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationBadgeText}>
+                      {stats.unreadNotifications > 9 ? '9+' : stats.unreadNotifications}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.profilePicture}
+                onPress={() => navigation.navigate('Profile')}
+              >
+                <Text style={styles.profileInitial}>
+                  {user?.name?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-        {/* Today's Classes Card */}
-        <View style={styles.classesCard}>
-          <View style={styles.classesIconContainer}>
-            <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <Rect x="4" y="6" width="20" height="18" rx="2" stroke="white" strokeWidth="2" fill="none"/>
-              <Path d="M4 12H24" stroke="white" strokeWidth="2"/>
-              <Path d="M10 4V8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-              <Path d="M18 4V8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-            </Svg>
+          {/* Today's Classes Card */}
+          <View style={styles.classesCard}>
+            <View style={styles.classesIconContainer}>
+              <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                <Rect x="4" y="6" width="20" height="18" rx="2" stroke="white" strokeWidth="2" fill="none"/>
+                <Path d="M4 12H24" stroke="white" strokeWidth="2"/>
+                <Path d="M10 4V8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <Path d="M18 4V8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+              </Svg>
+            </View>
+            <View style={styles.classesInfo}>
+              <Text style={styles.classesTitle}>Today's Classes</Text>
+              <Text style={styles.classesCount}>
+                {stats.todayClasses} {stats.todayClasses === 1 ? 'class' : 'classes'}
+              </Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.viewTimetableButton}
+              onPress={() => navigation.navigate('RoomFinder')}
+            >
+              <Text style={styles.viewTimetableText}>View →</Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.classesInfo}>
-            <Text style={styles.classesTitle}>Today's Classes</Text>
-            <Text style={styles.classesCount}>3 classes</Text>
-          </View>
-          <TouchableOpacity style={styles.viewTimetableButton}>
-            <Text style={styles.viewTimetableText}>View Timetable →</Text>
-          </TouchableOpacity>
-        </View>
 
         {/* Quick Actions */}
         <Text style={styles.sectionTitle}>Quick Actions</Text>
@@ -117,26 +220,41 @@ export default function DashboardScreen({ route, navigation }) {
         {/* Upcoming Events */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Upcoming Events</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('ActivityLookup')}>
             <Text style={styles.viewAllText}>View All</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.eventCard}>
-          <View style={styles.eventImagePlaceholder}>
-            <Svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-              <Rect width="40" height="40" rx="8" fill="#E8E5FF"/>
-              <Path d="M20 15V25M15 20H25" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round"/>
-            </Svg>
+        {upcomingActivity ? (
+          <TouchableOpacity 
+            style={styles.eventCard}
+            onPress={() => navigation.navigate('ActivityDetails', { activityId: upcomingActivity._id })}
+          >
+            <View style={styles.eventImagePlaceholder}>
+              <Svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                <Rect width="40" height="40" rx="8" fill="#E8E5FF"/>
+                <Path d="M20 15V25M15 20H25" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round"/>
+              </Svg>
+            </View>
+            <View style={styles.eventInfo}>
+              <Text style={styles.eventTitle}>{upcomingActivity.title}</Text>
+              <Text style={styles.eventLocation}>{upcomingActivity.location}</Text>
+              <Text style={styles.eventTime}>
+                {formatActivityDate(upcomingActivity.date)} · {formatActivityTime(upcomingActivity.date)}
+              </Text>
+            </View>
+            <Text style={styles.eventArrow}>›</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No upcoming events</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('ActivityLookup')}>
+              <Text style={styles.browseText}>Browse all activities →</Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.eventInfo}>
-            <Text style={styles.eventTitle}>Robotics Workshop</Text>
-            <Text style={styles.eventLocation}>Block A, Room LT10</Text>
-            <Text style={styles.eventTime}>Today · 2:00 PM</Text>
-          </View>
-          <Text style={styles.eventArrow}>›</Text>
-        </View>
+        )}
       </ScrollView>
+      )}
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
@@ -192,6 +310,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FAFAFA',
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FAFAFA',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#9CA3AF',
+    fontFamily: 'Inter_400Regular',
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -222,6 +352,25 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  notificationBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: 'white',
+    fontFamily: 'Inter_700Bold',
   },
   profilePicture: {
     width: 44,
@@ -368,6 +517,30 @@ const styles = StyleSheet.create({
   eventArrow: {
     fontSize: 24,
     color: '#D1D5DB',
+  },
+  emptyCard: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 24,
+    marginHorizontal: 20,
+    marginBottom: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    marginBottom: 8,
+    fontFamily: 'Inter_400Regular',
+  },
+  browseText: {
+    fontSize: 14,
+    color: '#5B4FED',
+    fontFamily: 'Inter_600SemiBold',
   },
   bottomNav: {
     flexDirection: 'row',

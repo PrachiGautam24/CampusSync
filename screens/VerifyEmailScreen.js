@@ -1,11 +1,21 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useState, useEffect, useRef } from 'react';
+import { authAPI } from '../services/api';
 
 export default function VerifyEmailScreen({ navigation, route }) {
-  const { email } = route.params || { email: 'prachi.gautam@mru.edu.in' };
+  const { email, verificationCode } = route.params || { email: 'prachi@mru.edu.in' };
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [timer, setTimer] = useState(45);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const inputRefs = useRef([]);
+
+  // For demo purposes, show the verification code
+  useEffect(() => {
+    if (verificationCode) {
+      Alert.alert('Verification Code', `Your code is: ${verificationCode}\n(In production, this will be sent via email)`);
+    }
+  }, [verificationCode]);
 
   useEffect(() => {
     const countdown = setInterval(() => {
@@ -34,23 +44,55 @@ export default function VerifyEmailScreen({ navigation, route }) {
     }
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     const otpString = otp.join('');
     if (otpString.length !== 6) {
       Alert.alert('Error', 'Please enter complete OTP');
       return;
     }
 
-    // Demo verification - accept any 6 digits
-    Alert.alert('Success', 'Email verified successfully!', [
-      { text: 'OK', onPress: () => navigation.navigate('Login') }
-    ]);
+    setLoading(true);
+    try {
+      const response = await authAPI.verifyEmail(email, otpString);
+      
+      if (response.success) {
+        Alert.alert(
+          'Success',
+          'Email verified successfully! You can now login.',
+          [
+            { text: 'OK', onPress: () => navigation.navigate('Login') }
+          ]
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        'Verification Failed',
+        error.message || 'Invalid or expired code. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleResendOtp = () => {
+  const handleResendOtp = async () => {
     if (timer > 0) return;
-    setTimer(45);
-    Alert.alert('OTP Sent', 'A new OTP has been sent to your email');
+    
+    setResending(true);
+    try {
+      const response = await authAPI.resendVerification(email);
+      
+      if (response.success) {
+        setTimer(45);
+        Alert.alert(
+          'OTP Sent',
+          `A new OTP has been sent to your email.\n\n(Demo code: ${response.verificationCode})`,
+        );
+      }
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to resend OTP');
+    } finally {
+      setResending(false);
+    }
   };
 
   const formatTime = (seconds) => {
@@ -99,16 +141,28 @@ export default function VerifyEmailScreen({ navigation, route }) {
         {/* Resend OTP */}
         <TouchableOpacity 
           onPress={handleResendOtp}
-          disabled={timer > 0}
+          disabled={timer > 0 || resending}
         >
-          <Text style={[styles.resendText, timer === 0 && styles.resendTextActive]}>
-            Resend OTP ({formatTime(timer)})
-          </Text>
+          {resending ? (
+            <ActivityIndicator color="#5B4FED" size="small" style={{ marginTop: 20 }} />
+          ) : (
+            <Text style={[styles.resendText, timer === 0 && styles.resendTextActive]}>
+              Resend OTP ({formatTime(timer)})
+            </Text>
+          )}
         </TouchableOpacity>
 
         {/* Verify Button */}
-        <TouchableOpacity style={styles.verifyButton} onPress={handleVerify}>
-          <Text style={styles.verifyButtonText}>Verify</Text>
+        <TouchableOpacity 
+          style={[styles.verifyButton, loading && styles.verifyButtonDisabled]} 
+          onPress={handleVerify}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.verifyButtonText}>Verify</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -190,6 +244,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
+  },
+  verifyButtonDisabled: {
+    backgroundColor: '#A8A3F0',
+    opacity: 0.7,
   },
   verifyButtonText: {
     color: 'white',

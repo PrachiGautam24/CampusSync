@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Platform, View, StyleSheet } from 'react-native';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { BookingProvider } from './BookingContext';
+import { AuthProvider } from './contexts/AuthContext';
 import SplashScreen from './screens/SplashScreen';
 import RoleSelectionScreen from './screens/RoleSelectionScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -32,8 +33,9 @@ const Stack = createNativeStackNavigator();
 
 function AppNavigator() {
   return (
-    <BookingProvider>
-      <NavigationContainer>
+    <AuthProvider>
+      <BookingProvider>
+        <NavigationContainer>
         <Stack.Navigator 
           initialRouteName="Splash"
           screenOptions={{
@@ -66,7 +68,8 @@ function AppNavigator() {
           <Stack.Screen name="Settings" component={SettingsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
-    </BookingProvider>
+      </BookingProvider>
+    </AuthProvider>
   );
 }
 

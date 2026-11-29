@@ -1,53 +1,90 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { taskAPI } from '../services/api';
 
 export default function TaskDetailsScreen({ route, navigation }) {
-  const { task } = route.params;
+  const { taskId } = route.params;
+  const [loading, setLoading] = useState(true);
+  const [accepting, setAccepting] = useState(false);
+  const [task, setTask] = useState(null);
 
-  const taskDetails = {
-    1: {
-      description: "I'm facing an issue with my React project. Need help with debugging the API calls.",
-      postedBy: {
-        name: 'Aarav Mehta',
-        role: 'Student · 2nd Year',
-        image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
-      },
-    },
-    2: {
-      description: "Need comprehensive notes for the ECE syllabus. Looking for someone who can share their notes.",
-      postedBy: {
-        name: 'Priya Sharma',
-        role: 'Student · 3rd Year',
-        image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&q=80',
-      },
-    },
-    3: {
-      description: "Looking for guidance on AI & ML project implementation. Need mentorship on model selection.",
-      postedBy: {
-        name: 'Rohan Kumar',
-        role: 'Student · 4th Year',
-        image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80',
-      },
-    },
+  useEffect(() => {
+    fetchTaskDetails();
+  }, []);
+
+  const fetchTaskDetails = async () => {
+    try {
+      setLoading(true);
+      const response = await taskAPI.getTaskById(taskId);
+      
+      if (response.success) {
+        setTask(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching task details:', error);
+      Alert.alert('Error', error.message || 'Failed to load task details');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const details = taskDetails[task.id] || taskDetails[1];
+  const handleAcceptTask = async () => {
+    try {
+      setAccepting(true);
+      const response = await taskAPI.acceptTask(taskId);
+      
+      if (response.success) {
+        Alert.alert('Success', 'You have accepted this task!');
+        await fetchTaskDetails();
+      }
+    } catch (error) {
+      console.error('Error accepting task:', error);
+      Alert.alert('Error', error.message || 'Failed to accept task');
+    } finally {
+      setAccepting(false);
+    }
+  };
 
-  const handleAcceptTask = () => {
-    Alert.alert(
-      'Task Accepted!',
-      'You have accepted this task. You can now message the task creator.',
-      [{ text: 'OK' }]
+  const handleCompleteTask = async () => {
+    try {
+      const response = await taskAPI.completeTask(taskId, {
+        completionNotes: 'Task completed successfully'
+      });
+      
+      if (response.success) {
+        Alert.alert('Success', 'Task marked as completed!');
+        await fetchTaskDetails();
+      }
+    } catch (error) {
+      console.error('Error completing task:', error);
+      Alert.alert('Error', error.message || 'Failed to complete task');
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#5B4FED" />
+          <Text style={styles.loadingText}>Loading task...</Text>
+        </View>
+      </View>
     );
-  };
+  }
 
-  const handleMessage = () => {
-    Alert.alert(
-      'Contact Information',
-      `Phone: +91 98765 43210\nEmail: ${details.postedBy.name.toLowerCase().replace(' ', '.')}@mru.edu.in\n\nNote: This is a demo. In production, this would open a messaging interface.`,
-      [{ text: 'OK' }]
+  if (!task) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.errorText}>Task not found</Text>
+        </View>
+      </View>
     );
-  };
+  }
+
+  const isCreator = task.createdBy?._id === task.currentUserId;
+  const isAccepted = task.status === 'in_progress' || task.status === 'completed';
 
   return (
     <View style={styles.container}>
@@ -77,42 +114,62 @@ export default function TaskDetailsScreen({ route, navigation }) {
               <Text style={styles.taskTitle}>{task.title}</Text>
               <Text style={styles.taskMeta}>
                 <Text style={styles.taskDepartment}>{task.department}</Text>
-                <Text style={styles.taskPriorityText}> · {task.priority}</Text>
+                <Text style={styles.taskPriorityText}> · {task.priority} · {task.status}</Text>
               </Text>
             </View>
           </View>
 
           {/* Description */}
-          <Text style={styles.description}>{details.description}</Text>
+          <Text style={styles.description}>{task.description}</Text>
 
           {/* Posted By */}
           <View style={styles.postedBySection}>
             <Text style={styles.sectionTitle}>Posted by</Text>
             <View style={styles.userCard}>
-              <Image
-                source={{ uri: details.postedBy.image }}
-                style={styles.userImage}
-                resizeMode="cover"
-              />
+              <View style={styles.userPlaceholder}>
+                <Text style={styles.userPlaceholderText}>
+                  {task.createdBy?.name?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </View>
               <View style={styles.userInfo}>
-                <Text style={styles.userName}>{details.postedBy.name}</Text>
-                <Text style={styles.userRole}>{details.postedBy.role}</Text>
+                <Text style={styles.userName}>{task.createdBy?.name || 'Unknown'}</Text>
+                <Text style={styles.userRole}>{task.createdBy?.role || 'User'}</Text>
               </View>
             </View>
           </View>
 
-          {/* Interested Section */}
-          <Text style={styles.interestedTitle}>Interested?</Text>
+          {/* Action Buttons */}
+          {!isCreator && !isAccepted && (
+            <>
+              <Text style={styles.interestedTitle}>Interested?</Text>
+              <TouchableOpacity 
+                style={[styles.acceptButton, accepting && styles.acceptButtonDisabled]} 
+                onPress={handleAcceptTask}
+                disabled={accepting}
+              >
+                {accepting ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <Text style={styles.acceptButtonText}>Accept Task</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
 
-          {/* Accept Task Button */}
-          <TouchableOpacity style={styles.acceptButton} onPress={handleAcceptTask}>
-            <Text style={styles.acceptButtonText}>Accept Task</Text>
-          </TouchableOpacity>
+          {!isCreator && isAccepted && task.status === 'in_progress' && (
+            <TouchableOpacity 
+              style={styles.acceptButton} 
+              onPress={handleCompleteTask}
+            >
+              <Text style={styles.acceptButtonText}>Mark as Completed</Text>
+            </TouchableOpacity>
+          )}
 
-          {/* Message Button */}
-          <TouchableOpacity style={styles.messageButton} onPress={handleMessage}>
-            <Text style={styles.messageButtonText}>Message</Text>
-          </TouchableOpacity>
+          {task.status === 'completed' && (
+            <View style={styles.completedBadge}>
+              <Text style={styles.completedText}>✓ Task Completed</Text>
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -123,6 +180,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FAFAFA',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#9CA3AF',
+    fontFamily: 'Inter_400Regular',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#EF4444',
+    fontFamily: 'Inter_500Medium',
   },
   header: {
     flexDirection: 'row',
@@ -201,6 +274,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  userPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#5B4FED',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  userPlaceholderText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+    fontFamily: 'Inter_700Bold',
+  },
   userImage: {
     width: 56,
     height: 56,
@@ -236,8 +324,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  acceptButtonDisabled: {
+    backgroundColor: '#9CA3AF',
+  },
   acceptButtonText: {
     color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  completedBadge: {
+    backgroundColor: '#D1FAE5',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  completedText: {
+    color: '#059669',
     fontSize: 16,
     fontWeight: '600',
     fontFamily: 'Inter_600SemiBold',

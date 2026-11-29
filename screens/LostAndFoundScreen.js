@@ -1,52 +1,67 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { lostFoundAPI } from '../services/api';
 
 export default function LostAndFoundScreen({ navigation }) {
-  const [activeTab, setActiveTab] = useState('all'); // 'all' or 'my'
+  const [activeTab, setActiveTab] = useState('all');
   const [selectedFilter, setSelectedFilter] = useState('All');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const filters = ['All', 'Lost', 'Found'];
+  const filters = ['All', 'lost', 'found'];
 
-  const items = [
-    {
-      id: 1,
-      name: 'Black Wallet',
-      status: 'Found',
-      location: 'Block A',
-      time: '2:15 PM',
-      match: 'Possible Match',
-      matchColor: '#F59E0B',
-      iconBg: '#FEF3C7',
-      icon: 'wallet',
-    },
-    {
-      id: 2,
-      name: 'Blue Backpack',
-      status: 'Lost',
-      location: 'Block B',
-      time: '11:00 AM',
-      match: 'No Match',
-      matchColor: '#9CA3AF',
-      iconBg: '#FCE7F3',
-      icon: 'backpack',
-    },
-    {
-      id: 3,
-      name: 'AirPods',
-      status: 'Found',
-      location: 'Library',
-      time: '1:30 PM',
-      match: '',
-      matchColor: '',
-      iconBg: '#E0E7FF',
-      icon: 'airpods',
-    },
-  ];
+  useEffect(() => {
+    fetchItems();
+  }, [selectedFilter]);
 
-  const filteredItems = items.filter(item => 
-    selectedFilter === 'All' || item.status === selectedFilter
-  );
+  const fetchItems = async () => {
+    try {
+      setLoading(true);
+      const response = await lostFoundAPI.getItems({
+        type: selectedFilter === 'All' ? undefined : selectedFilter
+      });
+      
+      if (response.success) {
+        setItems(response.items);
+      }
+    } catch (error) {
+      console.error('Failed to fetch items:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchItems();
+    setRefreshing(false);
+  };
+
+  const handleClaim = async (itemId) => {
+    Alert.alert(
+      'Claim Item',
+      'Are you sure you want to claim this item?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Claim',
+          onPress: async () => {
+            try {
+              await lostFoundAPI.claimItem(itemId);
+              Alert.alert('Success', 'Item claimed successfully!');
+              fetchItems();
+            } catch (error) {
+              Alert.alert('Error', error.message || 'Failed to claim item');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const filteredItems = items;
 
   const renderIcon = (iconType) => {
     switch (iconType) {
@@ -92,7 +107,13 @@ export default function LostAndFoundScreen({ navigation }) {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.content}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+        }
+      >
         {/* Tabs */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
@@ -133,43 +154,64 @@ export default function LostAndFoundScreen({ navigation }) {
                 styles.filterText,
                 selectedFilter === filter && styles.filterTextActive,
               ]}>
-                {filter}
+                {filter.charAt(0).toUpperCase() + filter.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
         {/* Items List */}
-        <View style={styles.itemsList}>
-          {filteredItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.itemCard}
-              onPress={() => navigation.navigate('ItemDetails', { item })}
-            >
-              <View style={[styles.itemIconContainer, { backgroundColor: item.iconBg }]}>
-                {renderIcon(item.icon)}
-              </View>
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemDetails}>
-                  <Text style={item.status === 'Found' ? styles.foundText : styles.lostText}>
-                    {item.status}
+        {loading ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <ActivityIndicator size="large" color="#5B4FED" />
+          </View>
+        ) : filteredItems.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <Text style={{ fontSize: 16, color: '#999' }}>No items found</Text>
+          </View>
+        ) : (
+          <View style={styles.itemsList}>
+            {filteredItems.map((item) => (
+              <TouchableOpacity
+                key={item._id}
+                style={styles.itemCard}
+                onPress={() => navigation.navigate('ItemDetails', { item })}
+              >
+                <View style={[styles.itemIconContainer, { 
+                  backgroundColor: item.type === 'found' ? '#D1FAE5' : '#FEF3C7' 
+                }]}>
+                  <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <Rect x="4" y="6" width="20" height="16" rx="2" stroke={item.type === 'found' ? '#10B981' : '#F59E0B'} strokeWidth="2" fill="none"/>
+                    <Path d="M4 10H24" stroke={item.type === 'found' ? '#10B981' : '#F59E0B'} strokeWidth="2"/>
+                    <Circle cx="18" cy="15" r="2" fill={item.type === 'found' ? '#10B981' : '#F59E0B'}/>
+                  </Svg>
+                </View>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName}>{item.itemName}</Text>
+                  <Text style={styles.itemDetails}>
+                    <Text style={item.type === 'found' ? styles.foundText : styles.lostText}>
+                      {item.type.charAt(0).toUpperCase() + item.type.slice(1)}
+                    </Text>
+                    {' · '}{item.location} · {item.date}
                   </Text>
-                  {' · '}{item.location} · {item.time}
-                </Text>
-                {item.match && (
-                  <Text style={[styles.matchText, { color: item.matchColor }]}>
-                    {item.match}
-                  </Text>
+                  {item.status === 'matched' && (
+                    <Text style={[styles.matchText, { color: '#F59E0B' }]}>
+                      Possible Match
+                    </Text>
+                  )}
+                </View>
+                {item.status === 'active' && item.type === 'found' && (
+                  <TouchableOpacity onPress={() => handleClaim(item._id)}>
+                    <Text style={{ color: '#5B4FED', fontSize: 12 }}>Claim</Text>
+                  </TouchableOpacity>
                 )}
-              </View>
-              <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <Path d="M7 4L13 10L7 16" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </Svg>
-            </TouchableOpacity>
-          ))}
-        </View>
+                <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <Path d="M7 4L13 10L7 16" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </Svg>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       {/* Report Item Button */}

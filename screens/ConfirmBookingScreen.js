@@ -1,13 +1,19 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
-import { useBookings } from '../BookingContext';
+import { bookingAPI } from '../services/api';
 
 export default function ConfirmBookingScreen({ route, navigation }) {
-  const { room, date, time, details } = route.params;
+  const { room } = route.params;
   const [selectedPurpose, setSelectedPurpose] = useState('Study / Group Work');
   const [showPurposePicker, setShowPurposePicker] = useState(false);
-  const { addBooking } = useBookings();
+  const [booking, setBooking] = useState({
+    date: new Date().toISOString().split('T')[0],
+    startTime: '09:00',
+    endTime: '10:00',
+    purpose: 'Study / Group Work'
+  });
+  const [creating, setCreating] = useState(false);
 
   const purposes = [
     'Study / Group Work',
@@ -15,32 +21,49 @@ export default function ConfirmBookingScreen({ route, navigation }) {
     'Meeting',
     'Presentation Practice',
     'Workshop',
+    'Lecture',
     'Other',
   ];
 
-  const handleConfirmBooking = () => {
-    // Add booking to context
-    addBooking({
-      room: room.name,
-      date,
-      time,
-      purpose: selectedPurpose,
-    });
+  const handleConfirmBooking = async () => {
+    try {
+      // Validate inputs
+      if (!booking.date || !booking.startTime || !booking.endTime) {
+        Alert.alert('Error', 'Please fill all fields');
+        return;
+      }
 
-    Alert.alert(
-      'Booking Confirmed!',
-      `Room ${room.name} has been booked for ${selectedPurpose}`,
-      [
-        {
-          text: 'View Bookings',
-          onPress: () => navigation.navigate('RoomFinder'),
-        },
-        {
-          text: 'OK',
-          onPress: () => navigation.navigate('Dashboard'),
-        },
-      ]
-    );
+      setCreating(true);
+      const response = await bookingAPI.createBooking({
+        room: room._id,
+        date: booking.date,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+        purpose: selectedPurpose
+      });
+
+      if (response.success) {
+        Alert.alert(
+          'Booking Confirmed!',
+          `Room ${room.name} has been booked successfully`,
+          [
+            {
+              text: 'View Bookings',
+              onPress: () => navigation.navigate('RoomFinder'),
+            },
+            {
+              text: 'OK',
+              onPress: () => navigation.navigate('Dashboard'),
+            },
+          ]
+        );
+      }
+    } catch (error) {
+      console.error('Error creating booking:', error);
+      Alert.alert('Error', error.message || 'Failed to create booking');
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -71,23 +94,38 @@ export default function ConfirmBookingScreen({ route, navigation }) {
           </View>
           <View style={styles.roomCardInfo}>
             <Text style={styles.roomCardName}>{room.name}</Text>
-            <Text style={styles.roomCardDetails}>{room.block} · {details.type}</Text>
+            <Text style={styles.roomCardDetails}>{room.block} · {room.type}</Text>
           </View>
         </View>
 
-        {/* Booking Details */}
+        {/* Booking Details Form */}
         <View style={styles.bookingDetails}>
-          <View style={styles.detailItem}>
-            <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <Circle cx="10" cy="10" r="7" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
-              <Path d="M10 6V10L13 13" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-            </Svg>
-            <View style={styles.detailTextContainer}>
-              <Text style={styles.detailLabel}>{date}</Text>
-              <Text style={styles.detailTime}>{time}</Text>
-              <Text style={styles.detailNote}>Ends before next lecture (12:00 PM)</Text>
-            </View>
-          </View>
+          <Text style={styles.formLabel}>Date</Text>
+          <TextInput
+            style={styles.input}
+            value={booking.date}
+            onChangeText={(text) => setBooking({...booking, date: text})}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor="#9CA3AF"
+          />
+
+          <Text style={styles.formLabel}>Start Time</Text>
+          <TextInput
+            style={styles.input}
+            value={booking.startTime}
+            onChangeText={(text) => setBooking({...booking, startTime: text})}
+            placeholder="HH:MM (24hr format)"
+            placeholderTextColor="#9CA3AF"
+          />
+
+          <Text style={styles.formLabel}>End Time</Text>
+          <TextInput
+            style={styles.input}
+            value={booking.endTime}
+            onChangeText={(text) => setBooking({...booking, endTime: text})}
+            placeholder="HH:MM (24hr format)"
+            placeholderTextColor="#9CA3AF"
+          />
         </View>
 
         {/* Purpose Selection */}
@@ -137,10 +175,15 @@ export default function ConfirmBookingScreen({ route, navigation }) {
 
         {/* Confirm Button */}
         <TouchableOpacity 
-          style={styles.confirmButton}
+          style={[styles.confirmButton, creating && styles.confirmButtonDisabled]}
           onPress={handleConfirmBooking}
+          disabled={creating}
         >
-          <Text style={styles.confirmButtonText}>Confirm Booking</Text>
+          {creating ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.confirmButtonText}>Confirm Booking</Text>
+          )}
         </TouchableOpacity>
 
         {/* Disclaimer */}
@@ -220,6 +263,25 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     marginBottom: 20,
+  },
+  formLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 8,
+    marginTop: 12,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  input: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#1F2937',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    fontFamily: 'Inter_400Regular',
   },
   detailItem: {
     flexDirection: 'row',
@@ -308,6 +370,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginBottom: 16,
+  },
+  confirmButtonDisabled: {
+    backgroundColor: '#9CA3AF',
   },
   confirmButtonText: {
     color: 'white',

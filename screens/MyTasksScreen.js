@@ -1,44 +1,42 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { taskAPI } from '../services/api';
 
 export default function MyTasksScreen({ navigation }) {
-  const [activeTab, setActiveTab] = useState('active'); // 'active' or 'completed'
+  const [activeTab, setActiveTab] = useState('created'); // 'created' or 'accepted'
+  const [createdTasks, setCreatedTasks] = useState([]);
+  const [acceptedTasks, setAcceptedTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const activeTasks = [
-    {
-      id: 1,
-      title: 'Debugging Assistance',
-      status: 'In Progress',
-      statusColor: '#8B5CF6',
-      statusBg: '#EDE9FE',
-      time: 'Accepted · 1h ago',
-      iconBg: '#EDE9FE',
-    },
-    {
-      id: 2,
-      title: 'Notes Sharing',
-      status: 'Submitted',
-      statusColor: '#8B5CF6',
-      statusBg: '#EDE9FE',
-      time: 'Due 21 Oct',
-      iconBg: '#EDE9FE',
-    },
-  ];
+  useEffect(() => {
+    fetchTasks();
+  }, []);
 
-  const completedTasks = [
-    {
-      id: 3,
-      title: 'Project Guidance',
-      status: 'Completed',
-      statusColor: '#10B981',
-      statusBg: '#D1FAE5',
-      time: '19 Oct',
-      iconBg: '#FEF3C7',
-    },
-  ];
+  const fetchTasks = async () => {
+    try {
+      setLoading(true);
+      const response = await taskAPI.getMyTasks();
+      
+      if (response.success) {
+        setCreatedTasks(response.createdTasks || []);
+        setAcceptedTasks(response.acceptedTasks || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch tasks:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const tasks = activeTab === 'active' ? activeTasks : completedTasks;
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchTasks();
+    setRefreshing(false);
+  };
+
+  const tasks = activeTab === 'created' ? createdTasks : acceptedTasks;
 
   return (
     <View style={styles.container}>
@@ -53,49 +51,81 @@ export default function MyTasksScreen({ navigation }) {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.content}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+        }
+      >
         {/* Tabs */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
-            style={[styles.tab, activeTab === 'active' && styles.tabActive]}
-            onPress={() => setActiveTab('active')}
+            style={[styles.tab, activeTab === 'created' && styles.tabActive]}
+            onPress={() => setActiveTab('created')}
           >
-            <Text style={[styles.tabText, activeTab === 'active' && styles.tabTextActive]}>
-              Active
+            <Text style={[styles.tabText, activeTab === 'created' && styles.tabTextActive]}>
+              Created ({createdTasks.length})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.tab, activeTab === 'completed' && styles.tabActive]}
-            onPress={() => setActiveTab('completed')}
+            style={[styles.tab, activeTab === 'accepted' && styles.tabActive]}
+            onPress={() => setActiveTab('accepted')}
           >
-            <Text style={[styles.tabText, activeTab === 'completed' && styles.tabTextActive]}>
-              Completed
+            <Text style={[styles.tabText, activeTab === 'accepted' && styles.tabTextActive]}>
+              Accepted ({acceptedTasks.length})
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Tasks List */}
-        <View style={styles.tasksList}>
-          {tasks.map((task) => (
-            <TouchableOpacity key={task.id} style={styles.taskCard}>
-              <View style={[styles.taskIconContainer, { backgroundColor: task.iconBg }]}>
-                <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                  <Rect x="4" y="4" width="20" height="20" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
-                  <Path d="M10 14L13 17L18 12" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </Svg>
-              </View>
-              <View style={styles.taskInfo}>
-                <Text style={styles.taskTitle}>{task.title}</Text>
-                <Text style={styles.taskTime}>{task.time}</Text>
-              </View>
-              <View style={[styles.statusBadge, { backgroundColor: task.statusBg }]}>
-                <Text style={[styles.statusText, { color: task.statusColor }]}>
-                  {task.status}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {loading ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <ActivityIndicator size="large" color="#5B4FED" />
+          </View>
+        ) : tasks.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <Text style={{ fontSize: 16, color: '#999' }}>
+              {activeTab === 'created' ? 'No tasks created yet' : 'No tasks accepted yet'}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.tasksList}>
+            {tasks.map((task) => (
+              <TouchableOpacity 
+                key={task._id} 
+                style={styles.taskCard}
+                onPress={() => navigation.navigate('TaskDetails', { taskId: task._id })}
+              >
+                <View style={[styles.taskIconContainer, { 
+                  backgroundColor: task.status === 'Completed' ? '#D1FAE5' : '#EDE9FE' 
+                }]}>
+                  <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <Rect x="4" y="4" width="20" height="20" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
+                    <Path d="M10 14L13 17L18 12" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </Svg>
+                </View>
+                <View style={styles.taskInfo}>
+                  <Text style={styles.taskTitle}>{task.title}</Text>
+                  <Text style={styles.taskTime}>
+                    {task.category} · {task.priority} Priority
+                  </Text>
+                </View>
+                <View style={[styles.statusBadge, { 
+                  backgroundColor: task.status === 'Completed' ? '#D1FAE5' : 
+                                   task.status === 'In Progress' ? '#DBEAFE' : '#FEF3C7'
+                }]}>
+                  <Text style={[styles.statusText, { 
+                    color: task.status === 'Completed' ? '#10B981' : 
+                           task.status === 'In Progress' ? '#0EA5E9' : '#F59E0B'
+                  }]}>
+                    {task.status}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );

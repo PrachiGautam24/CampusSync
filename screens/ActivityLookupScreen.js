@@ -1,66 +1,72 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Image, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { activityAPI } from '../services/api';
 
 export default function ActivityLookupScreen({ navigation }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [activities, setActivities] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const categories = ['All', 'Workshops', 'Hackathons', 'Clubs'];
+  const categories = ['All', 'Workshop', 'Hackathon', 'Seminar', 'Cultural', 'Sports'];
 
-  const activities = [
-    {
-      id: 1,
-      title: 'Robotics Workshop',
-      location: 'Block A, LT10',
-      time: '2:00 PM',
-      date: 'Today',
-      dateShort: '20 Oct',
-      category: 'Workshops',
-      hasImage: false,
-      icon: true,
-      organizer: 'Robotics Club',
-      timeRange: '2:00 PM – 4:00 PM',
-      fullDate: '20 Oct 2025',
-      description: 'Learn the basics of robotics and build your first robot!',
-      image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=80',
-    },
-    {
-      id: 2,
-      title: 'Hackathon 2025',
-      location: 'Block B, Lab',
-      time: '10:00 AM',
-      date: '22 Oct',
-      dateShort: '22 Oct',
-      category: 'Hackathons',
-      hasImage: true,
-      organizer: 'Tech Club',
-      timeRange: '10:00 AM – 6:00 PM',
-      fullDate: '22 Oct 2025',
-      description: '24-hour coding marathon. Build innovative solutions and compete for prizes!',
-      image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&q=80',
-    },
-    {
-      id: 3,
-      title: 'Design Thinking Workshop',
-      location: 'Block C, CSE Lab',
-      time: '1:00 PM',
-      date: '25 Oct',
-      dateShort: '25 Oct',
-      category: 'Workshops',
-      hasImage: true,
-      organizer: 'Innovation Club',
-      timeRange: '1:00 PM – 4:00 PM',
-      fullDate: '25 Oct 2025',
-      description: 'Master the design thinking process and create user-centered solutions.',
-      image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&q=80',
-    },
-  ];
+  useEffect(() => {
+    fetchActivities();
+  }, [selectedCategory]);
+
+  const fetchActivities = async () => {
+    try {
+      setLoading(true);
+      const response = await activityAPI.getActivities({
+        category: selectedCategory === 'All' ? undefined : selectedCategory
+      });
+      
+      if (response.success) {
+        setActivities(response.activities);
+      }
+    } catch (error) {
+      console.error('Failed to fetch activities:', error);
+      // Fallback demo data
+      setActivities([
+        {
+          _id: 1,
+          title: 'Robotics Workshop',
+          location: 'Block A, LT10',
+          time: '2:00 PM',
+          date: '20 Oct',
+          category: 'Workshop',
+          organizer: 'Robotics Club',
+          imageUrl: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=80',
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchActivities();
+    setRefreshing(false);
+  };
+
+  const handleRegister = async (activityId) => {
+    try {
+      const response = await activityAPI.registerForActivity(activityId);
+      if (response.success) {
+        Alert.alert('Success', 'Registered for activity successfully!');
+        fetchActivities(); // Refresh to update registration status
+      }
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to register for activity');
+    }
+  };
 
   const filteredActivities = activities.filter(activity => {
     const matchesSearch = activity.title.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'All' || activity.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    return matchesSearch;
   });
 
   return (
@@ -70,7 +76,13 @@ export default function ActivityLookupScreen({ navigation }) {
         <Text style={styles.headerTitle}>Activity Lookup</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.content}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+        }
+      >
         {/* Search Bar */}
         <View style={styles.searchContainer}>
           <Svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={styles.searchIcon}>
@@ -113,44 +125,54 @@ export default function ActivityLookupScreen({ navigation }) {
         </ScrollView>
 
         {/* Activities List */}
-        <View style={styles.activitiesList}>
-          {filteredActivities.map((activity) => (
-            <TouchableOpacity
-              key={activity.id}
-              style={styles.activityCard}
-              onPress={() => navigation.navigate('ActivityDetails', { activity })}
-            >
-              <View style={styles.activityIconContainer}>
-                {activity.hasImage ? (
-                  <Image
-                    source={{ uri: activity.image }}
-                    style={styles.activityImage}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={styles.activityIconBg}>
-                    <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                      <Rect x="4" y="6" width="20" height="16" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
-                      <Path d="M4 10H24" stroke="#5B4FED" strokeWidth="2"/>
-                      <Path d="M9 6V14" stroke="#5B4FED" strokeWidth="2"/>
-                      <Path d="M19 6V14" stroke="#5B4FED" strokeWidth="2"/>
-                    </Svg>
-                  </View>
-                )}
-              </View>
-              <View style={styles.activityInfo}>
-                <Text style={styles.activityTitle}>{activity.title}</Text>
-                <Text style={styles.activityLocation}>
-                  {activity.location} · {activity.time}
-                </Text>
-                <Text style={styles.activityDate}>{activity.date}</Text>
-              </View>
-              <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <Path d="M9 18L15 12L9 6" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </Svg>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {loading ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <ActivityIndicator size="large" color="#5B4FED" />
+          </View>
+        ) : filteredActivities.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <Text style={{ fontSize: 16, color: '#999' }}>No activities found</Text>
+          </View>
+        ) : (
+          <View style={styles.activitiesList}>
+            {filteredActivities.map((activity) => (
+              <TouchableOpacity
+                key={activity._id}
+                style={styles.activityCard}
+                onPress={() => navigation.navigate('ActivityDetails', { activity })}
+              >
+                <View style={styles.activityIconContainer}>
+                  {activity.imageUrl ? (
+                    <Image
+                      source={{ uri: activity.imageUrl }}
+                      style={styles.activityImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.activityIconBg}>
+                      <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <Rect x="4" y="6" width="20" height="16" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
+                        <Path d="M4 10H24" stroke="#5B4FED" strokeWidth="2"/>
+                        <Path d="M9 6V14" stroke="#5B4FED" strokeWidth="2"/>
+                        <Path d="M19 6V14" stroke="#5B4FED" strokeWidth="2"/>
+                      </Svg>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.activityInfo}>
+                  <Text style={styles.activityTitle}>{activity.title}</Text>
+                  <Text style={styles.activityLocation}>
+                    {activity.location} · {activity.time}
+                  </Text>
+                  <Text style={styles.activityDate}>{activity.date}</Text>
+                </View>
+                <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <Path d="M9 18L15 12L9 6" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </Svg>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom Navigation */}

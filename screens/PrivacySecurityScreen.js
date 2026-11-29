@@ -1,12 +1,59 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Circle } from 'react-native-svg';
+import { authAPI } from '../services/api';
 
 export default function PrivacySecurityScreen({ navigation }) {
   const [profileVisibility, setProfileVisibility] = useState(true);
   const [showEmail, setShowEmail] = useState(true);
   const [showPhone, setShowPhone] = useState(false);
   const [twoFactorAuth, setTwoFactorAuth] = useState(false);
+  
+  // Password change modal state
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwords, setPasswords] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+
+  const handleChangePassword = async () => {
+    try {
+      // Validate inputs
+      if (!passwords.currentPassword || !passwords.newPassword || !passwords.confirmPassword) {
+        Alert.alert('Error', 'All fields are required');
+        return;
+      }
+
+      if (passwords.newPassword !== passwords.confirmPassword) {
+        Alert.alert('Error', 'New passwords do not match');
+        return;
+      }
+
+      if (passwords.newPassword.length < 6) {
+        Alert.alert('Error', 'Password must be at least 6 characters');
+        return;
+      }
+
+      setChangingPassword(true);
+      const response = await authAPI.updatePassword(
+        passwords.currentPassword,
+        passwords.newPassword
+      );
+
+      if (response.success) {
+        Alert.alert('Success', 'Password changed successfully');
+        setShowPasswordModal(false);
+        setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      }
+    } catch (error) {
+      console.error('Error changing password:', error);
+      Alert.alert('Error', error.message || 'Failed to change password');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -68,7 +115,10 @@ export default function PrivacySecurityScreen({ navigation }) {
         {/* Security Section */}
         <Text style={styles.sectionTitle}>Security</Text>
         <View style={styles.settingsCard}>
-          <TouchableOpacity style={styles.settingItem}>
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => setShowPasswordModal(true)}
+          >
             <Svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={styles.settingIcon}>
               <Path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="#5B4FED" strokeWidth="2" fill="none"/>
               <Path d="M21 12C21 12 18 6 12 6C6 6 3 12 3 12C3 12 6 18 12 18C18 18 21 12 21 12Z" stroke="#5B4FED" strokeWidth="2" fill="none"/>
@@ -134,6 +184,72 @@ export default function PrivacySecurityScreen({ navigation }) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Change Password Modal */}
+      <Modal
+        visible={showPasswordModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowPasswordModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Change Password</Text>
+            
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Current Password"
+              placeholderTextColor="#9CA3AF"
+              secureTextEntry
+              value={passwords.currentPassword}
+              onChangeText={(text) => setPasswords({...passwords, currentPassword: text})}
+            />
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="New Password"
+              placeholderTextColor="#9CA3AF"
+              secureTextEntry
+              value={passwords.newPassword}
+              onChangeText={(text) => setPasswords({...passwords, newPassword: text})}
+            />
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Confirm New Password"
+              placeholderTextColor="#9CA3AF"
+              secureTextEntry
+              value={passwords.confirmPassword}
+              onChangeText={(text) => setPasswords({...passwords, confirmPassword: text})}
+            />
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonCancel]}
+                onPress={() => {
+                  setShowPasswordModal(false);
+                  setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                }}
+                disabled={changingPassword}
+              >
+                <Text style={styles.modalButtonTextCancel}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonSave]}
+                onPress={handleChangePassword}
+                disabled={changingPassword}
+              >
+                {changingPassword ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <Text style={styles.modalButtonTextSave}>Save</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -219,5 +335,67 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#EF4444',
     fontFamily: 'Inter_500Medium',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 20,
+    fontFamily: 'Inter_700Bold',
+  },
+  modalInput: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#1F2937',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginBottom: 12,
+    fontFamily: 'Inter_400Regular',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    marginTop: 12,
+    gap: 12,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  modalButtonCancel: {
+    backgroundColor: '#F3F4F6',
+  },
+  modalButtonSave: {
+    backgroundColor: '#5B4FED',
+  },
+  modalButtonTextCancel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#6B7280',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  modalButtonTextSave: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    fontFamily: 'Inter_600SemiBold',
   },
 });

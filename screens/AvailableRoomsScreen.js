@@ -1,28 +1,55 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, RefreshControl } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { roomAPI } from '../services/api';
 
 export default function AvailableRoomsScreen({ route, navigation }) {
-  const { date, time, block } = route.params;
-  const [selectedBlock, setSelectedBlock] = useState('All Blocks');
+  const { date, time, block, rooms: initialRooms } = route.params;
+  const [selectedBlock, setSelectedBlock] = useState(block === 'All Blocks' ? 'All Blocks' : block);
   const [selectedType, setSelectedType] = useState('All Types');
   const [showBlockPicker, setShowBlockPicker] = useState(false);
   const [showTypePicker, setShowTypePicker] = useState(false);
+  const [rooms, setRooms] = useState(initialRooms || []);
+  const [loading, setLoading] = useState(!initialRooms);
+  const [refreshing, setRefreshing] = useState(false);
 
   const blocks = ['All Blocks', 'Block A', 'Block B', 'Block C'];
   const types = ['All Types', 'Lecture Hall', 'Classroom', 'Lab', 'Seminar Room'];
 
-  const rooms = [
-    { id: 1, name: 'A-101', block: 'Block A', type: 'Lecture Hall', available: true },
-    { id: 2, name: 'A-102', block: 'Block A', type: 'Classroom', available: true },
-    { id: 3, name: 'A-103', block: 'Block A', type: 'Classroom', available: true },
-    { id: 4, name: 'B-201', block: 'Block B', type: 'Lab', available: true },
-    { id: 5, name: 'B-202', block: 'Block B', type: 'Lab', available: true },
-    { id: 6, name: 'C-301', block: 'Block C', type: 'Seminar Room', available: true },
-  ];
+  useEffect(() => {
+    if (!initialRooms) {
+      fetchRooms();
+    }
+  }, []);
+
+  const fetchRooms = async () => {
+    try {
+      setLoading(true);
+      const blockValue = selectedBlock === 'All Blocks' ? undefined : selectedBlock.split(' ')[1];
+      const response = await roomAPI.getRooms({
+        block: blockValue,
+        date,
+        time
+      });
+      
+      if (response.success) {
+        setRooms(response.rooms);
+      }
+    } catch (error) {
+      console.error('Failed to fetch rooms:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchRooms();
+    setRefreshing(false);
+  };
 
   const filteredRooms = rooms.filter(room => {
-    const blockMatch = selectedBlock === 'All Blocks' || room.block === selectedBlock;
+    const blockMatch = selectedBlock === 'All Blocks' || `Block ${room.block}` === selectedBlock;
     const typeMatch = selectedType === 'All Types' || room.type === selectedType;
     return blockMatch && typeMatch;
   });
@@ -40,7 +67,12 @@ export default function AvailableRoomsScreen({ route, navigation }) {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+        }
+      >
         {/* Search Info */}
         <View style={styles.searchInfo}>
           <View style={styles.searchInfoItem}>
@@ -74,32 +106,43 @@ export default function AvailableRoomsScreen({ route, navigation }) {
         </View>
 
         {/* Rooms List */}
-        <View style={styles.roomsList}>
-          {filteredRooms.map((room) => (
-            <View key={room.id} style={styles.roomCard}>
-              <View style={styles.roomInfo}>
-                <Text style={styles.roomName}>{room.name}</Text>
-                <Text style={styles.roomDetails}>{room.block} · {room.type}</Text>
-              </View>
-              <View style={styles.roomActions}>
-                <View style={styles.availableBadge}>
-                  <View style={styles.availableDot} />
-                  <Text style={styles.availableText}>Available</Text>
+        {loading ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <ActivityIndicator size="large" color="#5B4FED" />
+          </View>
+        ) : filteredRooms.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 50 }}>
+            <Text style={{ fontSize: 16, color: '#999' }}>No rooms available</Text>
+            <Text style={{ fontSize: 14, color: '#999', marginTop: 8 }}>Try different filters</Text>
+          </View>
+        ) : (
+          <View style={styles.roomsList}>
+            {filteredRooms.map((room) => (
+              <View key={room._id} style={styles.roomCard}>
+                <View style={styles.roomInfo}>
+                  <Text style={styles.roomName}>{room.roomNumber}</Text>
+                  <Text style={styles.roomDetails}>Block {room.block} · {room.type}</Text>
                 </View>
-                <TouchableOpacity 
-                  style={styles.bookButton}
-                  onPress={() => navigation.navigate('RoomDetails', { 
-                    room, 
-                    date, 
-                    time 
-                  })}
-                >
-                  <Text style={styles.bookButtonText}>Book</Text>
-                </TouchableOpacity>
+                <View style={styles.roomActions}>
+                  <View style={styles.availableBadge}>
+                    <View style={styles.availableDot} />
+                    <Text style={styles.availableText}>Available</Text>
+                  </View>
+                  <TouchableOpacity 
+                    style={styles.bookButton}
+                    onPress={() => navigation.navigate('RoomDetails', { 
+                      room, 
+                      date, 
+                      time 
+                    })}
+                  >
+                    <Text style={styles.bookButtonText}>Book</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom Navigation */}

@@ -1,25 +1,40 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
-
-// Demo user for testing
-const DEMO_USER = {
-  name: 'Prachi',
-  email: 'prachi@mru.edu.in',
-  password: 'demo123'
-};
+import { useAuth } from '../contexts/AuthContext';
 
 export default function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('prachi@mru.edu.in');
+  const [password, setPassword] = useState('demo123');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
 
-  const handleLogin = () => {
-    if (email === DEMO_USER.email && password === DEMO_USER.password) {
-      // Navigate to dashboard on successful login
-      navigation.navigate('Dashboard', { userName: DEMO_USER.name });
-    } else {
-      Alert.alert('Error', 'Invalid credentials. Use:\nEmail: prachi@mru.edu.in\nPassword: demo123');
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter both email and password');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await login(email, password);
+      
+      if (response.success) {
+        // Navigate based on user role
+        if (response.user.role === 'teacher') {
+          navigation.replace('TeacherDashboard', { userName: response.user.name });
+        } else {
+          navigation.replace('Dashboard', { userName: response.user.name });
+        }
+      }
+    } catch (error) {
+      Alert.alert(
+        'Login Failed', 
+        error.message || 'Invalid credentials. Please check your email and password.'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -100,8 +115,16 @@ export default function LoginScreen({ navigation }) {
           </View>
 
           {/* Login Button */}
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Login</Text>
+          <TouchableOpacity 
+            style={[styles.loginButton, loading && styles.loginButtonDisabled]} 
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text style={styles.loginButtonText}>Login</Text>
+            )}
           </TouchableOpacity>
 
           {/* Forgot Password */}
@@ -195,6 +218,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 10,
+  },
+  loginButtonDisabled: {
+    backgroundColor: '#A8A3F0',
+    opacity: 0.7,
   },
   loginButtonText: {
     color: 'white',

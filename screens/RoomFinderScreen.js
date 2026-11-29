@@ -1,7 +1,8 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { useBookings } from '../BookingContext';
+import { roomAPI, bookingAPI } from '../services/api';
 
 export default function RoomFinderScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('find'); // 'find' or 'bookings'
@@ -12,24 +13,99 @@ export default function RoomFinderScreen({ navigation }) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [showBlockPicker, setShowBlockPicker] = useState(false);
+  
+  // Backend integration
+  const [upcomingBookings, setUpcomingBookings] = useState([]);
+  const [pastBookings, setPastBookings] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   const { getUpcomingBookings, getPastBookings } = useBookings();
 
-  const dates = ['Mon, 20 Oct', 'Tue, 21 Oct', 'Wed, 22 Oct', 'Thu, 23 Oct', 'Fri, 24 Oct'];
-  const times = ['9:00 AM – 11:00 AM', '10:00 AM – 12:00 PM', '12:00 PM – 2:00 PM', '2:00 PM – 4:00 PM', '4:00 PM – 6:00 PM'];
-  const blocks = ['All Blocks', 'Block A', 'Block B', 'Block C'];
+  useEffect(() => {
+    if (activeTab === 'bookings') {
+      fetchBookings();
+    }
+  }, [activeTab]);
 
-  const handleSearch = () => {
-    // Navigate to available rooms with search params
-    navigation.navigate('AvailableRooms', {
-      date,
-      time,
-      block,
-    });
+  const fetchBookings = async () => {
+    setLoading(true);
+    try {
+      const [upcomingRes, pastRes] = await Promise.all([
+        bookingAPI.getUpcoming(),
+        bookingAPI.getPast()
+      ]);
+      
+      if (upcomingRes.success) {
+        setUpcomingBookings(upcomingRes.bookings);
+      }
+      if (pastRes.success) {
+        setPastBookings(pastRes.bookings);
+      }
+    } catch (error) {
+      console.error('Failed to fetch bookings:', error);
+      // Fallback to context data
+      setUpcomingBookings(getUpcomingBookings());
+      setPastBookings(getPastBookings());
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const upcomingBookings = getUpcomingBookings();
-  const pastBookings = getPastBookings();
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchBookings();
+    setRefreshing(false);
+  };
+
+  const handleSearch = async () => {
+    setSearching(true);
+    try {
+      const blockValue = block === 'All Blocks' ? undefined : block.split(' ')[1];
+      const response = await roomAPI.getRooms({
+        block: blockValue,
+        date,
+        time
+      });
+      
+      if (response.success) {
+        navigation.navigate('AvailableRooms', {
+          date,
+          time,
+          block,
+          rooms: response.rooms
+        });
+      }
+    } catch (error) {
+      Alert.alert('Search Failed', error.message || 'Could not search for rooms');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleCancelBooking = async (bookingId) => {
+    Alert.alert(
+      'Cancel Booking',
+      'Are you sure you want to cancel this booking?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await bookingAPI.cancelBooking(bookingId);
+              Alert.alert('Success', 'Booking cancelled successfully');
+              fetchBookings(); // Refresh list
+            } catch (error) {
+              Alert.alert('Error', error.message || 'Failed to cancel booking');
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const bookings = bookingTab === 'upcoming' ? upcomingBookings : pastBookings;
 
@@ -96,8 +172,16 @@ export default function RoomFinderScreen({ navigation }) {
             </TouchableOpacity>
 
             {/* Search Button */}
-            <TouchableOpacity style={styles.searchButton} onPress={handleSearch}>
-              <Text style={styles.searchButtonText}>Search</Text>
+            <TouchableOpacity 
+              style={[styles.searchButton, searching && styles.searchButtonDisabled]} 
+              onPress={handleSearch}
+              disabled={searching}
+            >
+              {searching ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text style={styles.searchButtonText}>Search</Text>
+              )}
             </TouchableOpacity>
           </View>
         ) : (
@@ -123,30 +207,65 @@ export default function RoomFinderScreen({ navigation }) {
               </TouchableOpacity>
             </View>
 
+            {loading ? (
+              <View style={{ alignItems: 'center', marginTop: 50 }}>
+                <ActivityIndicator size="large" color="#5B4FED" />
+              </View>
+            ) : (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                  <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+                }
+              >
+
             {/* Bookings List */}
-            {bookings.map((booking) => (
-              <TouchableOpacity key={booking.id} style={styles.bookingCard}>
-                <View style={[styles.bookingIcon, { backgroundColor: booking.iconBg }]}>
-                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <Rect x="4" y="6" width="16" height="14" rx="2" stroke="#0EA5E9" strokeWidth="2" fill="none"/>
-                    <Path d="M8 2V6" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round"/>
-                    <Path d="M16 2V6" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round"/>
-                    <Path d="M4 10H20" stroke="#0EA5E9" strokeWidth="2"/>
-                  </Svg>
-                </View>
-                <View style={styles.bookingInfo}>
-                  <Text style={styles.bookingRoom}>{booking.room}</Text>
-                  <Text style={styles.bookingDetails}>{booking.date} · {booking.time}</Text>
-                  <Text style={styles.bookingPurpose}>{booking.purpose}</Text>
-                  <View style={[styles.statusBadge, { backgroundColor: `${booking.statusColor}20` }]}>
-                    <Text style={[styles.statusText, { color: booking.statusColor }]}>
-                      {booking.status}
-                    </Text>
+            {(bookingTab === 'upcoming' ? upcomingBookings : pastBookings).length === 0 ? (
+              <View style={{ alignItems: 'center', marginTop: 50 }}>
+                <Text style={{ fontSize: 16, color: '#999' }}>
+                  {bookingTab === 'upcoming' ? 'No upcoming bookings' : 'No past bookings'}
+                </Text>
+              </View>
+            ) : (
+              (bookingTab === 'upcoming' ? upcomingBookings : pastBookings).map((booking) => (
+                <TouchableOpacity key={booking._id} style={styles.bookingCard}>
+                  <View style={[styles.bookingIcon, { backgroundColor: '#E0F2FE' }]}>
+                    <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <Rect x="4" y="6" width="16" height="14" rx="2" stroke="#0EA5E9" strokeWidth="2" fill="none"/>
+                      <Path d="M8 2V6" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round"/>
+                      <Path d="M16 2V6" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round"/>
+                      <Path d="M4 10H20" stroke="#0EA5E9" strokeWidth="2"/>
+                    </Svg>
                   </View>
-                </View>
-                <Text style={styles.bookingArrow}>›</Text>
-              </TouchableOpacity>
-            ))}
+                  <View style={styles.bookingInfo}>
+                    <Text style={styles.bookingRoom}>
+                      {booking.room?.roomNumber || 'Room ' + booking.room}
+                    </Text>
+                    <Text style={styles.bookingDetails}>{booking.date} · {booking.timeSlot}</Text>
+                    <Text style={styles.bookingPurpose}>{booking.purpose}</Text>
+                    <View style={[styles.statusBadge, { 
+                      backgroundColor: booking.status === 'Confirmed' ? '#10B98120' : 
+                                     booking.status === 'Cancelled' ? '#EF444420' : '#F59E0B20'
+                    }]}>
+                      <Text style={[styles.statusText, { 
+                        color: booking.status === 'Confirmed' ? '#10B981' : 
+                               booking.status === 'Cancelled' ? '#EF4444' : '#F59E0B'
+                      }]}>
+                        {booking.status}
+                      </Text>
+                    </View>
+                  </View>
+                  {bookingTab === 'upcoming' && booking.status === 'Confirmed' && (
+                    <TouchableOpacity onPress={() => handleCancelBooking(booking._id)}>
+                      <Text style={{ color: '#EF4444', fontSize: 12 }}>Cancel</Text>
+                    </TouchableOpacity>
+                  )}
+                  <Text style={styles.bookingArrow}>›</Text>
+                </TouchableOpacity>
+              ))
+            )}
+            </ScrollView>
+            )}
           </View>
         )}
       </ScrollView>
@@ -357,6 +476,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 12,
+  },
+  searchButtonDisabled: {
+    backgroundColor: '#A8A3F0',
+    opacity: 0.7,
   },
   searchButtonText: {
     color: 'white',

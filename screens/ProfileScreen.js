@@ -1,7 +1,25 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { useAuth } from '../contexts/AuthContext';
+import { useEffect, useState } from 'react';
 
 export default function ProfileScreen({ navigation }) {
+  const { user, loading: authLoading } = useAuth();
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate loading user data (already in context)
+    setLoading(authLoading);
+  }, [authLoading]);
+
+  if (loading || !user) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#5B4FED" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -19,12 +37,14 @@ export default function ProfileScreen({ navigation }) {
         {/* Profile Card */}
         <View style={styles.profileCard}>
           <Image
-            source={{ uri: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80' }}
+            source={{ uri: user.profilePicture || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80' }}
             style={styles.profileImage}
             resizeMode="cover"
           />
-          <Text style={styles.profileName}>Prachi Gautam</Text>
-          <Text style={styles.profileRole}>FSD 5 · Student</Text>
+          <Text style={styles.profileName}>{user.name}</Text>
+          <Text style={styles.profileRole}>
+            {user.department || 'FSD 5'} · {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+          </Text>
         </View>
 
         {/* Settings Options */}
