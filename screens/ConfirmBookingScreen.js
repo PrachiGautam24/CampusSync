@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput, Modal } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { bookingAPI } from '../services/api';
@@ -7,6 +7,7 @@ export default function ConfirmBookingScreen({ route, navigation }) {
   const { room } = route.params;
   const [selectedPurpose, setSelectedPurpose] = useState('Study / Group Work');
   const [showPurposePicker, setShowPurposePicker] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [booking, setBooking] = useState({
     date: new Date().toISOString().split('T')[0],
     startTime: '09:00',
@@ -43,20 +44,7 @@ export default function ConfirmBookingScreen({ route, navigation }) {
       });
 
       if (response.success) {
-        Alert.alert(
-          'Booking Confirmed!',
-          `Room ${room.name} has been booked successfully`,
-          [
-            {
-              text: 'View Bookings',
-              onPress: () => navigation.navigate('RoomFinder'),
-            },
-            {
-              text: 'OK',
-              onPress: () => navigation.navigate('Dashboard'),
-            },
-          ]
-        );
+        setShowSuccessModal(true);
       }
     } catch (error) {
       console.error('Error creating booking:', error);
@@ -191,6 +179,91 @@ export default function ConfirmBookingScreen({ route, navigation }) {
           Booking is subject to timetable and availability rules.
         </Text>
       </ScrollView>
+
+      {/* Success Modal */}
+      <Modal
+        visible={showSuccessModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSuccessModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successModal}>
+            {/* Success Icon */}
+            <View style={styles.successIconContainer}>
+              <Svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                <Circle cx="40" cy="40" r="40" fill="#10B981" opacity="0.1"/>
+                <Circle cx="40" cy="40" r="32" fill="#10B981"/>
+                <Path 
+                  d="M25 40L35 50L55 30" 
+                  stroke="white" 
+                  strokeWidth="4" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </View>
+
+            {/* Success Message */}
+            <Text style={styles.successTitle}>Booking Confirmed!</Text>
+            <Text style={styles.successMessage}>
+              Room <Text style={styles.boldText}>{room.roomNumber}</Text> ({room.block}) has been successfully booked for:
+            </Text>
+
+            {/* Booking Details */}
+            <View style={styles.successDetails}>
+              <View style={styles.successDetailRow}>
+                <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <Rect x="3" y="4" width="14" height="13" rx="2" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
+                  <Path d="M3 8H17" stroke="#6B7280" strokeWidth="1.5"/>
+                </Svg>
+                <Text style={styles.successDetailText}>{booking.date}</Text>
+              </View>
+              <View style={styles.successDetailRow}>
+                <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <Circle cx="10" cy="10" r="7" stroke="#6B7280" strokeWidth="1.5" fill="none"/>
+                  <Path d="M10 6V10L13 13" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
+                </Svg>
+                <Text style={styles.successDetailText}>{booking.startTime} - {booking.endTime}</Text>
+              </View>
+              <View style={styles.successDetailRow}>
+                <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <Path d="M10 2C5.58 2 2 5.58 2 10s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 11c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" fill="#6B7280"/>
+                </Svg>
+                <Text style={styles.successDetailText}>{selectedPurpose}</Text>
+              </View>
+            </View>
+
+            <View style={styles.successNote}>
+              <Text style={styles.successNoteText}>
+                ✓ This room is now marked as unavailable for other users during this time slot.
+              </Text>
+            </View>
+
+            {/* Action Buttons */}
+            <View style={styles.successButtons}>
+              <TouchableOpacity
+                style={styles.successButtonSecondary}
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  navigation.navigate('RoomFinder');
+                }}
+              >
+                <Text style={styles.successButtonSecondaryText}>View My Bookings</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.successButtonPrimary}
+                onPress={() => {
+                  setShowSuccessModal(false);
+                  navigation.navigate('Dashboard');
+                }}
+              >
+                <Text style={styles.successButtonPrimaryText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -387,5 +460,110 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     marginBottom: 40,
     fontFamily: 'Inter_400Regular',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  successModal: {
+    backgroundColor: 'white',
+    borderRadius: 24,
+    padding: 32,
+    width: '100%',
+    maxWidth: 400,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.25,
+    shadowRadius: 25,
+    elevation: 10,
+  },
+  successIconContainer: {
+    marginBottom: 24,
+  },
+  successTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 12,
+    fontFamily: 'Inter_700Bold',
+  },
+  successMessage: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 24,
+    fontFamily: 'Inter_400Regular',
+  },
+  boldText: {
+    fontWeight: '700',
+    color: '#1F2937',
+    fontFamily: 'Inter_700Bold',
+  },
+  successDetails: {
+    width: '100%',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+    gap: 16,
+  },
+  successDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  successDetailText: {
+    fontSize: 15,
+    color: '#1F2937',
+    fontFamily: 'Inter_500Medium',
+  },
+  successNote: {
+    backgroundColor: '#D1FAE5',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+    width: '100%',
+  },
+  successNoteText: {
+    fontSize: 14,
+    color: '#065F46',
+    textAlign: 'center',
+    fontFamily: 'Inter_500Medium',
+  },
+  successButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  successButtonPrimary: {
+    flex: 1,
+    backgroundColor: '#5B4FED',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  successButtonPrimaryText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  successButtonSecondary: {
+    flex: 1,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  successButtonSecondaryText: {
+    color: '#5B4FED',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
 });

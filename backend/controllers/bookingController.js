@@ -92,12 +92,15 @@ exports.createBooking = async (req, res) => {
       });
     }
 
-    // Check if slot is available
-    const isAvailable = await Booking.isSlotAvailable(room, date, timeSlot);
+    // Build time slot string for display if not provided
+    const displayTimeSlot = timeSlot || `${startTime} – ${endTime}`;
+
+    // Check if slot is available (checks for time conflicts)
+    const isAvailable = await Booking.isSlotAvailable(room, date, displayTimeSlot);
     if (!isAvailable) {
       return res.status(400).json({
         success: false,
-        message: 'This time slot is already booked'
+        message: 'This time slot is already booked. Please choose a different time.'
       });
     }
 
@@ -106,7 +109,7 @@ exports.createBooking = async (req, res) => {
       user: req.user._id,
       room,
       date,
-      timeSlot,
+      timeSlot: displayTimeSlot,
       startTime,
       endTime,
       purpose,
@@ -124,7 +127,7 @@ exports.createBooking = async (req, res) => {
       user: req.user._id,
       type: 'booking_confirmed',
       title: 'Booking Confirmed',
-      message: `Your booking for Room ${roomData.roomNumber} on ${date} at ${timeSlot} has been confirmed.`,
+      message: `Your booking for Room ${roomData.roomNumber} (${roomData.block}) on ${date} from ${startTime} to ${endTime} has been confirmed.`,
       icon: 'check-circle',
       iconColor: '#10B981',
       iconBgColor: '#D1FAE5',
@@ -134,7 +137,7 @@ exports.createBooking = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Booking created successfully',
+      message: `Room ${roomData.roomNumber} has been booked successfully. The room is now unavailable for other users during this time.`,
       booking
     });
   } catch (error) {

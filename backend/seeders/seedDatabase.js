@@ -46,78 +46,55 @@ const users = [
   }
 ];
 
-const rooms = [
-  {
-    roomNumber: 'A-101',
-    block: 'A',
-    type: 'Classroom',
-    capacity: 60,
-    floor: 1,
-    amenities: ['Projector', 'Whiteboard', 'AC', 'WiFi'],
-    features: ['Smart Board', 'Sound System'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Modern classroom with smart board and audio system',
-    upcomingClasses: [
-      { subject: 'Data Structures', time: '9:00 AM - 10:30 AM', teacher: 'Prof. Kumar' },
-      { subject: 'Algorithms', time: '2:00 PM - 3:30 PM', teacher: 'Dr. Sharma' }
-    ]
-  },
-  {
-    roomNumber: 'A-102',
-    block: 'A',
-    type: 'Lab',
-    capacity: 40,
-    floor: 1,
-    amenities: ['Computers', 'Projector', 'AC', 'WiFi'],
-    features: ['45 Workstations', 'High-speed Internet'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Computer lab with latest equipment'
-  },
-  {
-    roomNumber: 'A-104',
-    block: 'A',
-    type: 'Study Room',
-    capacity: 15,
-    floor: 1,
-    amenities: ['Whiteboard', 'WiFi', 'AC'],
-    features: ['Quiet Environment', 'Group Study Tables'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Quiet study room for group work'
-  },
-  {
-    roomNumber: 'B-201',
-    block: 'B',
-    type: 'Seminar Hall',
-    capacity: 100,
-    floor: 2,
-    amenities: ['Projector', 'Microphone', 'AC', 'WiFi', 'Sound System'],
-    features: ['Stage', 'Theatre Seating', 'Audio-Visual Equipment'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Large seminar hall for events and presentations'
-  },
-  {
-    roomNumber: 'B-203',
-    block: 'B',
-    type: 'Conference Room',
-    capacity: 25,
-    floor: 2,
-    amenities: ['Projector', 'Whiteboard', 'AC', 'WiFi', 'Video Conferencing'],
-    features: ['Round Table Setup', 'High-speed Internet'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Professional conference room with video conferencing'
-  },
-  {
-    roomNumber: 'C-301',
-    block: 'C',
-    type: 'Classroom',
-    capacity: 50,
-    floor: 3,
-    amenities: ['Projector', 'Whiteboard', 'AC', 'WiFi'],
-    features: ['Natural Lighting', 'Comfortable Seating'],
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
-    description: 'Spacious classroom with natural lighting'
-  }
-];
+const rooms = generateAllMRURooms();
+
+// Helper function to generate all MRU rooms
+function generateAllMRURooms() {
+  const rooms = [];
+  const blocks = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'];
+  const floors = ['G', 'F', 'S', 'T']; // Ground, First, Second, Top
+  const floorNames = {
+    'G': 'Ground Floor',
+    'F': 'First Floor',
+    'S': 'Second Floor',
+    'T': 'Top Floor'
+  };
+
+  blocks.forEach(block => {
+    floors.forEach(floor => {
+      // Skip Block G, Top Floor (Third Floor) - Mandala Auditorium
+      if (block === 'G' && floor === 'T') {
+        return;
+      }
+
+      // 10 rooms per floor (01-10), but skip 04 and 05 (staff rooms)
+      for (let roomNum = 1; roomNum <= 10; roomNum++) {
+        // Skip staff rooms (04 and 05)
+        if (roomNum === 4 || roomNum === 5) {
+          continue;
+        }
+
+        const roomNumber = `${block}${floor}${roomNum.toString().padStart(2, '0')}`;
+        const isLab = block === 'K' || roomNum >= 8;
+
+        rooms.push({
+          roomNumber: roomNumber,
+          block: `Block ${block}`,
+          type: isLab ? 'Lab' : 'Classroom',
+          capacity: isLab ? 40 : 60,
+          floor: floorNames[floor],
+          amenities: ['Projector', 'Whiteboard', 'AC', 'WiFi'],
+          features: isLab ? ['Computers', 'Lab Equipment'] : ['Smart Board'],
+          image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800',
+          description: `${isLab ? 'Lab' : 'Classroom'} on ${floorNames[floor]} of Block ${block}`,
+          upcomingClasses: []
+        });
+      }
+    });
+  });
+
+  return rooms;
+}
 
 const activities = [
   {

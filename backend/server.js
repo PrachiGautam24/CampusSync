@@ -21,9 +21,25 @@ const timetableRoutes = require('./routes/timetable');
 // Initialize express app
 const app = express();
 
-// Middleware
+// Middleware - Allow multiple origins
+const allowedOrigins = [
+  'http://localhost:8081',
+  'http://localhost:19006',
+  'https://campussync-sage.vercel.app',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
+  origin: function(origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes('*')) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true
 }));
 app.use(express.json());
@@ -124,14 +140,14 @@ function setupTimetableSync() {
   const edupageService = require('./services/edupageService');
   const Room = require('./models/Room');
 
-  console.log('⏰ Timetable auto-sync scheduled for 6:00 AM daily');
+  console.log('⏰ Timetable auto-sync scheduled for 6:00 AM daily (fetching ALL classes)');
 
   // Sync every day at 6:00 AM
   cron.schedule('0 6 * * *', async () => {
     try {
-      console.log('🔄 [CRON] Starting automatic timetable sync...');
+      console.log('🔄 [CRON] Starting automatic timetable sync for ALL classes...');
       
-      const edupageData = await edupageService.fetchTimetableData();
+      const edupageData = await edupageService.fetchAllClassesTimetable();
       const rooms = edupageService.transformToAppFormat(edupageData);
 
       let updatedCount = 0;
@@ -155,8 +171,8 @@ function setupTimetableSync() {
   // Also sync on server startup (optional)
   setTimeout(async () => {
     try {
-      console.log('🔄 Performing initial timetable sync...');
-      const edupageData = await edupageService.fetchTimetableData();
+      console.log('🔄 Performing initial timetable sync for ALL classes...');
+      const edupageData = await edupageService.fetchAllClassesTimetable();
       const rooms = edupageService.transformToAppFormat(edupageData);
       console.log(`✅ Initial sync complete: ${rooms.length} rooms processed`);
     } catch (error) {

@@ -4,7 +4,15 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { roomAPI } from '../services/api';
 
 export default function AvailableRoomsScreen({ route, navigation }) {
-  const { date, time, block, rooms: initialRooms } = route.params;
+  const { date, time, block, rooms: initialRooms, selectedDate } = route.params;
+  
+  console.log('=== AVAILABLEROOMS ROUTE PARAMS ===');
+  console.log('date:', date);
+  console.log('selectedDate:', selectedDate);
+  console.log('time:', time);
+  console.log('block:', block);
+  console.log('initialRooms count:', initialRooms?.length);
+  
   const [selectedBlock, setSelectedBlock] = useState(block === 'All Blocks' ? 'All Blocks' : block);
   const [selectedType, setSelectedType] = useState('All Types');
   const [showBlockPicker, setShowBlockPicker] = useState(false);
@@ -13,7 +21,7 @@ export default function AvailableRoomsScreen({ route, navigation }) {
   const [loading, setLoading] = useState(!initialRooms);
   const [refreshing, setRefreshing] = useState(false);
 
-  const blocks = ['All Blocks', 'Block A', 'Block B', 'Block C'];
+  const blocks = ['All Blocks', 'Block A', 'Block B', 'Block C', 'Block D', 'Block E', 'Block F', 'Block G', 'Block H', 'Block I', 'Block J', 'Block K', 'Block L', 'Block M', 'Block N', 'Block O', 'Block P', 'Block Q'];
   const types = ['All Types', 'Lecture Hall', 'Classroom', 'Lab', 'Seminar Room'];
 
   useEffect(() => {
@@ -22,15 +30,35 @@ export default function AvailableRoomsScreen({ route, navigation }) {
     }
   }, []);
 
+  // Refetch when block or type filter changes
+  useEffect(() => {
+    fetchRooms();
+  }, [selectedBlock, selectedType]);
+
   const fetchRooms = async () => {
     try {
       setLoading(true);
       const blockValue = selectedBlock === 'All Blocks' ? undefined : selectedBlock.split(' ')[1];
+      const typeValue = selectedType === 'All Types' ? undefined : selectedType;
+      
+      console.log('=== FETCHROOMS PARAMS ===');
+      console.log('Selected Date from props:', selectedDate);
+      console.log('Display Date from props:', date);
+      console.log('Block:', selectedBlock, '→ Block Value:', blockValue);
+      console.log('Type:', selectedType, '→ Type Value:', typeValue);
+      console.log('Time:', time);
+      
       const response = await roomAPI.getRooms({
         block: blockValue,
-        date,
+        type: typeValue,
+        date: selectedDate, // Use YYYY-MM-DD format, not display format
         time
       });
+      
+      console.log('=== FETCHROOMS RESPONSE ===');
+      console.log('Success:', response.success);
+      console.log('Rooms Count:', response.count);
+      console.log('First 3 rooms:', response.rooms?.slice(0, 3).map(r => r.roomNumber));
       
       if (response.success) {
         setRooms(response.rooms);
@@ -48,11 +76,8 @@ export default function AvailableRoomsScreen({ route, navigation }) {
     setRefreshing(false);
   };
 
-  const filteredRooms = rooms.filter(room => {
-    const blockMatch = selectedBlock === 'All Blocks' || `Block ${room.block}` === selectedBlock;
-    const typeMatch = selectedType === 'All Types' || room.type === selectedType;
-    return blockMatch && typeMatch;
-  });
+  // No need for client-side filtering - API handles it
+  const filteredRooms = rooms;
 
   return (
     <View style={styles.container}>
@@ -190,20 +215,22 @@ export default function AvailableRoomsScreen({ route, navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Select Block</Text>
-            {blocks.map((b) => (
-              <TouchableOpacity
-                key={b}
-                style={styles.modalOption}
-                onPress={() => {
-                  setSelectedBlock(b);
-                  setShowBlockPicker(false);
-                }}
-              >
-                <Text style={[styles.modalOptionText, selectedBlock === b && styles.modalOptionTextSelected]}>
-                  {b}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <ScrollView style={styles.modalScrollView}>
+              {blocks.map((b) => (
+                <TouchableOpacity
+                  key={b}
+                  style={styles.modalOption}
+                  onPress={() => {
+                    setSelectedBlock(b);
+                    setShowBlockPicker(false);
+                  }}
+                >
+                  <Text style={[styles.modalOptionText, selectedBlock === b && styles.modalOptionTextSelected]}>
+                    {b}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
             <TouchableOpacity style={styles.modalCloseButton} onPress={() => setShowBlockPicker(false)}>
               <Text style={styles.modalCloseButtonText}>Cancel</Text>
             </TouchableOpacity>
@@ -216,8 +243,9 @@ export default function AvailableRoomsScreen({ route, navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Select Type</Text>
-            {types.map((t) => (
-              <TouchableOpacity
+            <ScrollView style={styles.modalScrollView}>
+              {types.map((t) => (
+                <TouchableOpacity
                 key={t}
                 style={styles.modalOption}
                 onPress={() => {
@@ -230,6 +258,7 @@ export default function AvailableRoomsScreen({ route, navigation }) {
                 </Text>
               </TouchableOpacity>
             ))}
+            </ScrollView>
             <TouchableOpacity style={styles.modalCloseButton} onPress={() => setShowTypePicker(false)}>
               <Text style={styles.modalCloseButtonText}>Cancel</Text>
             </TouchableOpacity>
@@ -414,6 +443,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 20,
     maxHeight: '70%',
+  },
+  modalScrollView: {
+    maxHeight: 400,
   },
   modalTitle: {
     fontSize: 20,

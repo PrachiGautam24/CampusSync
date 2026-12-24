@@ -9,19 +9,19 @@ const roomSchema = new mongoose.Schema({
   block: {
     type: String,
     required: true,
-    enum: ['A', 'B', 'C', 'D']
+    enum: ['Block A', 'Block B', 'Block C', 'Block D', 'Block E', 'Block F', 'Block G', 'Block H', 'Block I', 'Block J', 'Block K', 'Block L', 'Block M', 'Block N', 'Block O', 'Block P', 'Block Q', 'Lab Building', 'Unknown']
   },
   type: {
     type: String,
     required: true,
-    enum: ['Classroom', 'Lab', 'Seminar Hall', 'Conference Room', 'Study Room']
+    enum: ['Classroom', 'Lab', 'Seminar Hall', 'Conference Room', 'Study Room', 'Lecture Hall']
   },
   capacity: {
     type: Number,
     required: true
   },
   floor: {
-    type: Number,
+    type: String,  // Changed from Number to String to support "Top Floor", "First Floor", etc.
     required: true
   },
   amenities: [{

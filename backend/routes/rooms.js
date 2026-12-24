@@ -10,8 +10,8 @@ const { protect, authorize } = require('../middleware/auth');
 // @access  Public
 router.get('/',
   [
-    query('block').optional().isIn(['A', 'B', 'C', 'D', 'All']),
-    query('type').optional().isIn(['Classroom', 'Lab', 'Seminar Hall', 'Conference Room', 'Study Room', 'All']),
+    query('block').optional().isIn(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'All']),
+    query('type').optional().isIn(['Classroom', 'Lab', 'Seminar Hall', 'Conference Room', 'Study Room', 'Lecture Hall', 'All']),
     query('date').optional(),
     query('time').optional()
   ],

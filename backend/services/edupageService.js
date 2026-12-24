@@ -10,7 +10,90 @@ const EDUPAGE_BASE_URL = 'https://mru.edupage.org';
 const TIMETABLE_URL = `${EDUPAGE_BASE_URL}/timetable/view.php`;
 
 /**
- * Fetch timetable data from EduPage
+ * Fetch timetable data from EduPage for ALL classes
+ * This ensures we get a complete view of room occupancy across the university
+ */
+async function fetchAllClassesTimetable() {
+  try {
+    console.log('📡 Fetching timetables for all classes...');
+    
+    // MRU class IDs - these represent different departments/classes
+    // These IDs are from the EduPage system
+    const classIds = [
+      '-62',  // Sample class (the one in your screenshot)
+      '-63', '-64', '-65', '-66', '-67', '-68', '-69', '-70',  // Additional classes
+      '-71', '-72', '-73', '-74', '-75', '-76', '-77', '-78',
+      '-79', '-80', '-81', '-82', '-83', '-84', '-85', '-86'
+    ];
+    
+    let allRooms = new Map();
+    let allSchedules = [];
+    let allSubjects = [];
+    let allTeachers = [];
+    let periods = [];
+    
+    // Fetch timetable for each class
+    for (const classId of classIds) {
+      try {
+        console.log(`  Fetching class ${classId}...`);
+        const classData = await fetchTimetableData(classId);
+        
+        // Merge rooms (avoid duplicates)
+        classData.rooms.forEach(room => {
+          if (!allRooms.has(room.id)) {
+            allRooms.set(room.id, room);
+          }
+        });
+        
+        // Merge schedules
+        allSchedules.push(...classData.schedule);
+        
+        // Merge subjects
+        classData.subjects.forEach(subject => {
+          if (!allSubjects.find(s => s.id === subject.id)) {
+            allSubjects.push(subject);
+          }
+        });
+        
+        // Merge teachers
+        classData.teachers.forEach(teacher => {
+          if (!allTeachers.find(t => t.id === teacher.id)) {
+            allTeachers.push(teacher);
+          }
+        });
+        
+        // Use periods from first successful fetch
+        if (periods.length === 0 && classData.periods) {
+          periods = classData.periods;
+        }
+        
+      } catch (error) {
+        console.log(`  ⚠️ Failed to fetch class ${classId}: ${error.message}`);
+        // Continue with other classes even if one fails
+        continue;
+      }
+    }
+    
+    console.log(`✅ Fetched timetables: ${allRooms.size} rooms, ${allSchedules.length} classes scheduled`);
+    
+    return {
+      rooms: Array.from(allRooms.values()),
+      schedule: allSchedules,
+      subjects: allSubjects,
+      teachers: allTeachers,
+      periods: periods,
+      classes: []
+    };
+    
+  } catch (error) {
+    console.error('❌ Error fetching all classes:', error.message);
+    // Fall back to single class if bulk fetch fails
+    return await fetchTimetableData('-62');
+  }
+}
+
+/**
+ * Fetch timetable data from EduPage for a single class
  * EduPage uses AJAX to load data, so we need to find the API endpoint
  */
 async function fetchTimetableData(classId = '-62', num = '18') {
@@ -143,11 +226,42 @@ function parseTimetableData(data) {
 }
 
 /**
- * Extract block letter from room name (e.g., "A-101" -> "A")
+ * Extract block letter from MRU room name
+ * MRU Format: LF03, KS10, LAB02, etc.
+ * First letter = Block (L, K, etc.)
+ * Second letter = Floor (F=First, S=Second, T=Top/Third)
  */
 function extractBlock(roomName) {
-  const match = roomName.match(/^([A-Z])-/);
-  return match ? match[1] : 'Unknown';
+  if (!roomName) return 'Unknown';
+  
+  // MRU rooms start with block letter (L, K, etc.)
+  const firstLetter = roomName.charAt(0).toUpperCase();
+  
+  // Check if it's a valid block letter (A-Z)
+  if (firstLetter >= 'A' && firstLetter <= 'Z') {
+    return `Block ${firstLetter}`;
+  }
+  
+  return 'Unknown';
+}
+
+/**
+ * Extract floor from MRU room name
+ * F = First Floor, S = Second Floor, T = Top/Third Floor
+ */
+function extractFloor(roomName) {
+  if (!roomName || roomName.length < 2) return 'Unknown';
+  
+  const secondLetter = roomName.charAt(1).toUpperCase();
+  
+  const floorMap = {
+    'F': 'First Floor',
+    'S': 'Second Floor',
+    'T': 'Top Floor',
+    'G': 'Ground Floor'
+  };
+  
+  return floorMap[secondLetter] || 'Unknown Floor';
 }
 
 /**
@@ -208,81 +322,126 @@ async function fetchViaBrowserSimulation(classId, num) {
 }
 
 /**
- * Generate realistic sample timetable for MRU
+ * Generate realistic sample timetable for MRU with actual room codes
+ * Based on MRU structure: Blocks A-Q, 3 floors each, 10 rooms per floor
+ * Rooms 4 and 5 on each floor are STAFF ROOMS (excluded)
  */
 function generateSampleMRUTimetable() {
-  console.log('🏫 Generating sample Manav Rachna University timetable...');
+  console.log('🏫 Generating complete Manav Rachna University timetable...');
   
-  const rooms = [
-    { id: 'A101', name: 'A-101', block: 'A', capacity: 60, type: 'Classroom' },
-    { id: 'A102', name: 'A-102', block: 'A', capacity: 40, type: 'Lab' },
-    { id: 'A103', name: 'A-103', block: 'A', capacity: 50, type: 'Classroom' },
-    { id: 'A104', name: 'A-104', block: 'A', capacity: 15, type: 'Study Room' },
-    { id: 'B201', name: 'B-201', block: 'B', capacity: 100, type: 'Seminar Hall' },
-    { id: 'B202', name: 'B-202', block: 'B', capacity: 30, type: 'Lab' },
-    { id: 'B203', name: 'B-203', block: 'B', capacity: 25, type: 'Conference Room' },
-    { id: 'C301', name: 'C-301', block: 'C', capacity: 50, type: 'Classroom' },
-    { id: 'C302', name: 'C-302', block: 'C', capacity: 45, type: 'Classroom' },
-    { id: 'D401', name: 'D-401', block: 'D', capacity: 35, type: 'Lab' },
-  ];
+  // Generate all rooms for blocks A-Q (excluding staff rooms 04 and 05)
+  const rooms = [];
+  const blocks = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'];
+  const floors = ['G', 'F', 'S', 'T']; // Ground, First, Second, Top
+  const floorNames = {
+    'G': 'Ground Floor',
+    'F': 'First Floor', 
+    'S': 'Second Floor',
+    'T': 'Top Floor'
+  };
+  
+  blocks.forEach(block => {
+    floors.forEach((floor, floorIndex) => {
+      // Skip Block G, Top Floor (Third Floor) - Mandala Auditorium
+      if (block === 'G' && floor === 'T') {
+        return;
+      }
+
+      // 10 rooms per floor (01-10), but skip 04 and 05 (staff rooms)
+      for (let roomNum = 1; roomNum <= 10; roomNum++) {
+        // Skip staff rooms (04 and 05)
+        if (roomNum === 4 || roomNum === 5) {
+          continue;
+        }
+        
+        const roomNumber = `${block}${floor}${roomNum.toString().padStart(2, '0')}`;
+        const isLab = block === 'K' || roomNum >= 8; // K block is labs, rooms 08-10 are labs
+        
+        rooms.push({
+          id: roomNumber,
+          name: roomNumber,
+          block: `Block ${block}`,
+          floor: floorNames[floor],
+          capacity: isLab ? 40 : 60,
+          type: isLab ? 'Lab' : 'Classroom'
+        });
+      }
+    });
+  });
 
   const subjects = [
-    { id: 'CS101', name: 'Data Structures' },
-    { id: 'CS102', name: 'Operating Systems' },
-    { id: 'CS103', name: 'Database Management' },
-    { id: 'CS104', name: 'Web Development' },
-    { id: 'CS105', name: 'Machine Learning' },
-    { id: 'EC101', name: 'Digital Electronics' },
-    { id: 'MA101', name: 'Engineering Mathematics' },
+    { id: 'CS101', name: 'Professional Communication' },
+    { id: 'CS102', name: 'Computer Architecture & Organisation' },
+    { id: 'CS103', name: 'Advanced Java' },
+    { id: 'CS104', name: 'Operating Systems' },
+    { id: 'CS105', name: 'Test Automation' },
+    { id: 'CS106', name: 'Database Management' },
+    { id: 'CS107', name: 'Network Security' },
+    { id: 'CS108', name: 'Computer Graphics' },
+    { id: 'CS109', name: 'Machine Learning' },
+    { id: 'CS110', name: 'Web Development' },
   ];
 
   const teachers = [
-    { id: 'T001', name: 'Dr. Sharma', fullName: 'Dr. Rajesh Sharma' },
-    { id: 'T002', name: 'Prof. Gupta', fullName: 'Prof. Priya Gupta' },
-    { id: 'T003', name: 'Dr. Kumar', fullName: 'Dr. Amit Kumar' },
-    { id: 'T004', name: 'Prof. Singh', fullName: 'Prof. Neha Singh' },
+    { id: 'T001', name: 'CDC_Shruthee', fullName: 'CDC Shruthee' },
+    { id: 'T002', name: 'CDC_Amjad', fullName: 'CDC Amjad' },
+    { id: 'T003', name: 'CDC_JAYATI', fullName: 'CDC JAYATI' },
+    { id: 'T004', name: 'GUNJAN AGGARWAL', fullName: 'Gunjan Aggarwal' },
+    { id: 'T005', name: 'ANHU MISHRA', fullName: 'Anhu Mishra' },
+    { id: 'T006', name: 'DEEPTI THAKRAL', fullName: 'Deepti Thakral' },
+    { id: 'T007', name: 'NEHAL KADYAN', fullName: 'Nehal Kadyan' },
+    { id: 'T008', name: 'AJIT KUMAR', fullName: 'Ajit Kumar' },
+    { id: 'T009', name: 'PRIYA', fullName: 'Priya' },
   ];
 
   const periods = [
-    { period: 1, name: '1st Period', starttime: '08:30', endtime: '09:30' },
-    { period: 2, name: '2nd Period', starttime: '09:30', endtime: '10:30' },
-    { period: 3, name: '3rd Period', starttime: '10:45', endtime: '11:45' },
-    { period: 4, name: '4th Period', starttime: '11:45', endtime: '12:45' },
-    { period: 5, name: '5th Period', starttime: '13:30', endtime: '14:30' },
-    { period: 6, name: '6th Period', starttime: '14:30', endtime: '15:30' },
-    { period: 7, name: '7th Period', starttime: '15:45', endtime: '16:45' },
+    { period: 1, name: '1st Period', starttime: '08:10', endtime: '09:00' },
+    { period: 2, name: '2nd Period', starttime: '09:00', endtime: '09:50' },
+    { period: 3, name: '3rd Period', starttime: '09:50', endtime: '10:40' },
+    { period: 4, name: '4th Period', starttime: '10:40', endtime: '11:30' },
+    { period: 5, name: 'Lunch', starttime: '11:30', endtime: '12:20' },
+    { period: 6, name: '6th Period', starttime: '12:20', endtime: '13:10' },
+    { period: 7, name: '7th Period', starttime: '13:10', endtime: '14:00' },
+    { period: 8, name: '8th Period', starttime: '14:00', endtime: '14:50' },
+    { period: 9, name: '9th Period', starttime: '14:50', endtime: '15:40' },
+    { period: 10, name: '10th Period', starttime: '15:40', endtime: '16:30' },
   ];
 
-  // Generate schedule for different days
+  // Generate schedule for different days (Monday=1 to Friday=5)
   const schedule = [];
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
 
   // Monday to Friday (1-5)
   for (let day = 1; day <= 5; day++) {
-    // Generate classes for each room
-    rooms.forEach((room, roomIdx) => {
-      // Each room has 3-4 classes per day
-      const numClasses = 3 + Math.floor(Math.random() * 2);
+    // Schedule classes for approximately 60% of rooms (others remain free)
+    const roomsToSchedule = rooms.filter(() => Math.random() < 0.6);
+    
+    roomsToSchedule.forEach((room) => {
+      // Each scheduled room has 3-5 classes per day (not on period 5 - lunch)
+      const numClasses = 3 + Math.floor(Math.random() * 3);
+      const usedPeriods = new Set();
       
       for (let i = 0; i < numClasses; i++) {
-        const period = i + 1 + Math.floor(Math.random() * 2);
-        if (period <= 7) {
-          schedule.push({
-            id: `SCH_${day}_${room.id}_${period}`,
-            roomId: room.id,
-            subjectId: subjects[Math.floor(Math.random() * subjects.length)].id,
-            teacherId: teachers[Math.floor(Math.random() * teachers.length)].id,
-            period: period,
-            day: day,
-            duration: 1
-          });
-        }
+        let period;
+        do {
+          period = Math.floor(Math.random() * 10) + 1;
+        } while (usedPeriods.has(period) || period === 5); // Skip lunch period
+        
+        usedPeriods.add(period);
+        
+        schedule.push({
+          id: `SCH_${day}_${room.id}_${period}`,
+          roomId: room.id,
+          subjectId: subjects[Math.floor(Math.random() * subjects.length)].id,
+          teacherId: teachers[Math.floor(Math.random() * teachers.length)].id,
+          period: period,
+          day: day,
+          duration: 1
+        });
       }
     });
   }
 
-  console.log(`✅ Generated ${rooms.length} rooms, ${schedule.length} scheduled classes`);
+  console.log(`✅ Generated ${rooms.length} rooms (excluding staff rooms), ${schedule.length} scheduled classes`);
 
   return {
     rooms,
@@ -338,14 +497,18 @@ function transformToAppFormat(edupageData, targetDate = new Date()) {
 }
 
 /**
- * Infer room type from name
+ * Infer room type from MRU room name
  */
 function inferRoomType(roomName) {
-  const name = roomName.toLowerCase();
-  if (name.includes('lab')) return 'Lab';
-  if (name.includes('hall')) return 'Seminar Hall';
-  if (name.includes('conf')) return 'Conference Room';
-  if (name.includes('lib')) return 'Library';
+  const name = roomName.toUpperCase();
+  
+  if (name.startsWith('LAB') || name.includes('LAB')) return 'Lab';
+  if (name.startsWith('LH') || name.includes('HALL')) return 'Lecture Hall';
+  if (name.includes('CONF')) return 'Conference Room';
+  if (name.includes('LIB')) return 'Library';
+  if (name.startsWith('K')) return 'Lab'; // K block is typically labs
+  if (name.startsWith('L')) return 'Classroom'; // L block is typically classrooms
+  
   return 'Classroom';
 }
 
@@ -423,6 +586,7 @@ function getNextAvailableSlot(room) {
 
 module.exports = {
   fetchTimetableData,
+  fetchAllClassesTimetable,
   transformToAppFormat,
   getAvailableRooms,
   getNextAvailableSlot,

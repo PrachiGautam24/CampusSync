@@ -1,19 +1,28 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { Calendar } from 'react-native-calendars';
 import { useBookings } from '../BookingContext';
 import { roomAPI, bookingAPI } from '../services/api';
 
-// Date options for picker
-const dates = [
-  'Mon, 20 Oct',
-  'Tue, 21 Oct',
-  'Wed, 22 Oct',
-  'Thu, 23 Oct',
-  'Fri, 24 Oct',
-  'Sat, 25 Oct',
-  'Sun, 26 Oct',
-];
+// Helper function to format date for display
+const formatDateForDisplay = (dateString) => {
+  const date = new Date(dateString);
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  
+  const dayName = dayNames[date.getDay()];
+  const day = date.getDate();
+  const month = monthNames[date.getMonth()];
+  
+  return `${dayName}, ${day} ${month}`;
+};
+
+// Helper function to get today's date in YYYY-MM-DD format
+const getTodayDate = () => {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+};
 
 // Time slot options for picker
 const times = [
@@ -25,7 +34,7 @@ const times = [
   '6:00 PM – 8:00 PM',
 ];
 
-// Building block options for picker
+// Building block options for picker - A to Q
 const blocks = [
   'All Blocks',
   'Block A',
@@ -34,12 +43,24 @@ const blocks = [
   'Block D',
   'Block E',
   'Block F',
+  'Block G',
+  'Block H',
+  'Block I',
+  'Block J',
+  'Block K',
+  'Block L',
+  'Block M',
+  'Block N',
+  'Block O',
+  'Block P',
+  'Block Q',
 ];
 
 export default function RoomFinderScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('find'); // 'find' or 'bookings'
   const [bookingTab, setBookingTab] = useState('upcoming'); // 'upcoming' or 'past'
-  const [date, setDate] = useState('Mon, 20 Oct');
+  const [selectedDate, setSelectedDate] = useState(getTodayDate()); // Store date as YYYY-MM-DD
+  const [date, setDate] = useState(formatDateForDisplay(getTodayDate())); // Display format
   const [time, setTime] = useState('10:00 AM – 12:00 PM');
   const [block, setBlock] = useState('All Blocks');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -95,15 +116,27 @@ export default function RoomFinderScreen({ navigation }) {
     setSearching(true);
     try {
       const blockValue = block === 'All Blocks' ? undefined : block.split(' ')[1];
+      console.log('=== SEARCH PARAMS ===');
+      console.log('Selected Date (YYYY-MM-DD):', selectedDate);
+      console.log('Display Date:', date);
+      console.log('Block:', block, '→ Block Value:', blockValue);
+      console.log('Time:', time);
+      
       const response = await roomAPI.getRooms({
         block: blockValue,
-        date,
+        date: selectedDate, // Use YYYY-MM-DD format
         time
       });
       
+      console.log('=== API RESPONSE ===');
+      console.log('Success:', response.success);
+      console.log('Rooms Count:', response.count);
+      console.log('First 3 rooms:', response.rooms?.slice(0, 3).map(r => r.roomNumber));
+      
       if (response.success) {
         navigation.navigate('AvailableRooms', {
-          date,
+          date, // Display format for UI
+          selectedDate, // YYYY-MM-DD format for API calls
           time,
           block,
           rooms: response.rooms
@@ -348,26 +381,50 @@ export default function RoomFinderScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {/* Date Picker Modal */}
+      {/* Date Picker Modal - Full Calendar */}
       <Modal visible={showDatePicker} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={styles.calendarModalContent}>
             <Text style={styles.modalTitle}>Select Date</Text>
-            {dates.map((d) => (
-              <TouchableOpacity
-                key={d}
-                style={styles.modalOption}
-                onPress={() => {
-                  setDate(d);
-                  setShowDatePicker(false);
-                }}
-              >
-                <Text style={[styles.modalOptionText, date === d && styles.modalOptionTextSelected]}>
-                  {d}
-                </Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setShowDatePicker(false)}>
+            <Calendar
+              current={selectedDate}
+              onDayPress={(day) => {
+                setSelectedDate(day.dateString);
+                setDate(formatDateForDisplay(day.dateString));
+                setShowDatePicker(false);
+              }}
+              markedDates={{
+                [selectedDate]: { selected: true, selectedColor: '#0EA5E9' }
+              }}
+              theme={{
+                backgroundColor: '#ffffff',
+                calendarBackground: '#ffffff',
+                textSectionTitleColor: '#6B7280',
+                selectedDayBackgroundColor: '#0EA5E9',
+                selectedDayTextColor: '#ffffff',
+                todayTextColor: '#0EA5E9',
+                dayTextColor: '#1F2937',
+                textDisabledColor: '#D1D5DB',
+                dotColor: '#0EA5E9',
+                selectedDotColor: '#ffffff',
+                arrowColor: '#0EA5E9',
+                monthTextColor: '#1F2937',
+                indicatorColor: '#0EA5E9',
+                textDayFontFamily: 'System',
+                textMonthFontFamily: 'System',
+                textDayHeaderFontFamily: 'System',
+                textDayFontSize: 16,
+                textMonthFontSize: 18,
+                textDayHeaderFontSize: 14
+              }}
+              enableSwipeMonths={true}
+              hideExtraDays={false}
+              firstDay={1}
+            />
+            <TouchableOpacity 
+              style={styles.modalCloseButton} 
+              onPress={() => setShowDatePicker(false)}
+            >
               <Text style={styles.modalCloseButtonText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -405,20 +462,22 @@ export default function RoomFinderScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Select Block</Text>
-            {blocks.map((b) => (
-              <TouchableOpacity
-                key={b}
-                style={styles.modalOption}
-                onPress={() => {
-                  setBlock(b);
-                  setShowBlockPicker(false);
-                }}
-              >
-                <Text style={[styles.modalOptionText, block === b && styles.modalOptionTextSelected]}>
-                  {b}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <ScrollView style={styles.modalScrollView}>
+              {blocks.map((b) => (
+                <TouchableOpacity
+                  key={b}
+                  style={styles.modalOption}
+                  onPress={() => {
+                    setBlock(b);
+                    setShowBlockPicker(false);
+                  }}
+                >
+                  <Text style={[styles.modalOptionText, block === b && styles.modalOptionTextSelected]}>
+                    {b}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
             <TouchableOpacity style={styles.modalCloseButton} onPress={() => setShowBlockPicker(false)}>
               <Text style={styles.modalCloseButtonText}>Cancel</Text>
             </TouchableOpacity>
@@ -644,6 +703,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 20,
     maxHeight: '70%',
+  },
+  modalScrollView: {
+    maxHeight: 400,
+  },
+  calendarModalContent: {
+    backgroundColor: 'white',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: '80%',
   },
   modalTitle: {
     fontSize: 20,

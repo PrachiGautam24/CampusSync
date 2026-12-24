@@ -8,30 +8,71 @@ exports.getRooms = async (req, res) => {
   try {
     const { block, type, date, time } = req.query;
     
+    console.log('getRooms called with:', { block, type, date, time });
+    
     let query = {};
     
-    // Filter by block
+    // Filter by block - convert single letter to "Block X" format
     if (block && block !== 'All') {
-      query.block = block;
+      // If block is single letter (e.g., "E"), convert to "Block E"
+      const blockValue = block.length === 1 ? `Block ${block}` : block;
+      query.block = blockValue;
+      console.log('Block filter applied:', query.block);
     }
     
     // Filter by type
     if (type && type !== 'All') {
       query.type = type;
+      console.log('Type filter applied:', query.type);
     }
 
     const rooms = await Room.find(query).sort({ block: 1, roomNumber: 1 });
+    console.log(`Found ${rooms.length} rooms matching query`);
 
-    // If date and time provided, filter available rooms
-    if (date && time) {
+    // If time provided, filter by timetable availability AND bookings
+    if (time && date) {
       const availableRooms = [];
       
+      // Optimize: Fetch all bookings for this date/time in one query
+      const bookingsForSlot = await Booking.find({
+        date,
+        timeSlot: time,
+        status: { $in: ['Pending', 'Confirmed'] }
+      }).select('room');
+      
+      // Create a Set of booked room IDs for fast lookup
+      const bookedRoomIds = new Set(
+        bookingsForSlot.map(booking => booking.room.toString())
+      );
+      
       for (const room of rooms) {
-        const isAvailable = await Booking.isSlotAvailable(room._id, date, time);
-        if (isAvailable) {
+        // Check if room is booked
+        const isBooked = bookedRoomIds.has(room._id.toString());
+        if (isBooked) continue;
+        
+        // Check timetable availability
+        const isTimetableFree = isRoomAvailableAtTime(room, time);
+        
+        // Room is available if both timetable and bookings are free
+        if (isTimetableFree) {
           availableRooms.push(room);
         }
       }
+      
+      console.log(`${availableRooms.length} rooms available after filtering by time and bookings`);
+      
+      return res.json({
+        success: true,
+        count: availableRooms.length,
+        rooms: availableRooms
+      });
+    } else if (time) {
+      // Only time provided, check timetable only
+      const availableRooms = rooms.filter(room => {
+        return isRoomAvailableAtTime(room, time);
+      });
+      
+      console.log(`${availableRooms.length} rooms available after filtering by time only`);
       
       return res.json({
         success: true,
@@ -54,6 +95,62 @@ exports.getRooms = async (req, res) => {
     });
   }
 };
+
+/**
+ * Helper: Check if room is available at specific time
+ * Based on upcomingClasses from timetable
+ */
+function isRoomAvailableAtTime(room, requestedTime) {
+  if (!room.upcomingClasses || room.upcomingClasses.length === 0) {
+    return true; // No classes scheduled, room is available
+  }
+
+  // Parse requested time (e.g., "10:00 AM – 12:00 PM")
+  const timeParts = requestedTime.split('–').map(t => t.trim());
+  if (timeParts.length !== 2) return true;
+
+  const [reqStart, reqEnd] = timeParts.map(parseTime);
+
+  // Check if any class conflicts with requested time
+  for (const cls of room.upcomingClasses) {
+    if (!cls.startTime || !cls.endTime) continue;
+
+    const classStart = parseTime24(cls.startTime);
+    const classEnd = parseTime24(cls.endTime);
+
+    // Check for overlap
+    if (!(reqEnd <= classStart || reqStart >= classEnd)) {
+      return false; // Conflict found
+    }
+  }
+
+  return true; // No conflicts
+}
+
+/**
+ * Parse time in "10:00 AM" format to minutes
+ */
+function parseTime(timeStr) {
+  const match = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!match) return 0;
+
+  let hours = parseInt(match[1]);
+  const minutes = parseInt(match[2]);
+  const period = match[3].toUpperCase();
+
+  if (period === 'PM' && hours !== 12) hours += 12;
+  if (period === 'AM' && hours === 12) hours = 0;
+
+  return hours * 60 + minutes;
+}
+
+/**
+ * Parse time in 24-hour format "14:00" to minutes
+ */
+function parseTime24(timeStr) {
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  return hours * 60 + minutes;
+}
 
 // @desc    Get single room
 // @route   GET /api/rooms/:id

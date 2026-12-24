@@ -8,10 +8,10 @@ const edupageService = require('../services/edupageService');
  */
 exports.syncTimetable = async (req, res) => {
   try {
-    console.log('🔄 Starting timetable sync from EduPage...');
+    console.log('🔄 Starting timetable sync from EduPage for ALL classes...');
 
-    // Fetch data from EduPage
-    const edupageData = await edupageService.fetchTimetableData();
+    // Fetch data from EduPage for ALL classes (AIML, CSTI, CSE, etc.)
+    const edupageData = await edupageService.fetchAllClassesTimetable();
     
     // Transform to app format
     const rooms = edupageService.transformToAppFormat(edupageData);
@@ -34,7 +34,7 @@ exports.syncTimetable = async (req, res) => {
         // Create new room
         await Room.create({
           ...roomData,
-          floor: extractFloor(roomData.roomNumber),
+          floor: roomData.floor || extractFloor(roomData.roomNumber),
           amenities: ['Projector', 'Whiteboard'],
           lastSynced: new Date()
         });
@@ -46,7 +46,7 @@ exports.syncTimetable = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Timetable synced successfully',
+      message: 'Timetable synced successfully for all classes',
       stats: {
         updated: updatedCount,
         created: createdCount,
