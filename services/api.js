@@ -1,9 +1,11 @@
 import axios from 'axios';
 
 // API Configuration
-// For testing on physical device, replace localhost with your computer's IP address
-// Example: const API_URL = 'http://192.168.1.100:5000/api';
-const API_URL = 'http://localhost:5000/api';
+// Use relative /api path in production so frontend and backend share same domain
+// In development, point to localhost backend
+const API_URL = process.env.NODE_ENV === 'production' 
+  ? '/api'  // Production: same domain as frontend
+  : 'http://localhost:5000/api';  // Development: local backend
 
 // Create axios instance
 const api = axios.create({
