@@ -17,6 +17,11 @@ router.post('/sync',
 // @access  Public
 router.get('/today', timetableController.getTodayTimetable);
 
+// @route   GET /api/timetable/my-classes
+// @desc    Get today's classes for logged-in student
+// @access  Private
+router.get('/my-classes', protect, timetableController.getMyClasses);
+
 // @route   GET /api/timetable/room/:roomNumber
 // @desc    Get timetable for specific room
 // @access  Public

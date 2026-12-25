@@ -24,21 +24,15 @@ export default function DashboardScreen({ route, navigation }) {
       setLoading(true);
 
       // Fetch multiple data sources in parallel
-      const [bookingsRes, activitiesRes, notificationsRes] = await Promise.all([
+      const [bookingsRes, activitiesRes, notificationsRes, myClassesRes] = await Promise.all([
         bookingAPI.getUpcoming().catch(() => ({ success: true, data: [] })),
         activityAPI.getActivities({ limit: 1 }).catch(() => ({ success: true, data: [] })),
-        notificationAPI.getUnreadCount().catch(() => ({ success: true, count: 0 }))
-      ]);
-
-      // Calculate stats
-      const todayBookings = bookingsRes.data?.filter(booking => {
-        const bookingDate = new Date(booking.date);
-        const today = new Date();
-        return bookingDate.toDateString() === today.toDateString();
-      }) || [];
+        notificationAPI.getUnreadCount().catch(() => ({ success: true, count: 0 })),
+        timetableAPI.getMyClasses().catch(() => ({ success: true, classes: [], count: 0 }))
+      ));
 
       setStats({
-        todayClasses: todayBookings.length,
+        todayClasses: myClassesRes.count || 0,
         upcomingBookings: bookingsRes.data?.length || 0,
         unreadNotifications: notificationsRes.count || 0
       });
@@ -50,7 +44,11 @@ export default function DashboardScreen({ route, navigation }) {
 
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      Alert.alert('Error', 'Failed to load dashboard data');
+      if (typeof window !== 'undefined') {
+        window.alert('Failed to load dashboard data');
+      } else {
+        Alert.alert('Error', 'Failed to load dashboard data');
+      }
     } finally {
       setLoading(false);
     }

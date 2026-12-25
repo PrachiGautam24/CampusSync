@@ -66,6 +66,80 @@ exports.syncTimetable = async (req, res) => {
 };
 
 /**
+ * Get today's timetable for specific class/student
+ * @route GET /api/timetable/my-classes
+ * @access Private
+ */
+exports.getMyClasses = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const user = await require('../models/User').findById(userId);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Get user's class (e.g., "FSD 5" or "FSD 5A")
+    const userClass = user.department || user.year || 'FSD 5';
+    
+    const today = new Date();
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayName = dayNames[today.getDay()];
+
+    // Get all rooms with their schedules
+    const rooms = await Room.find({
+      'upcomingClasses.0': { $exists: true }
+    }).select('roomNumber block upcomingClasses');
+
+    // Filter classes that match user's class
+    const myClasses = [];
+    rooms.forEach(room => {
+      room.upcomingClasses.forEach(cls => {
+        // Check if this class is for the user's class
+        // Match "FSD 5" or "FSD 5A" etc.
+        if (cls.className && cls.className.includes(userClass)) {
+          myClasses.push({
+            subject: cls.subject,
+            teacher: cls.teacher,
+            time: cls.time,
+            room: room.roomNumber,
+            block: room.block,
+            className: cls.className
+          });
+        }
+      });
+    });
+
+    // Sort by time
+    myClasses.sort((a, b) => {
+      const timeA = a.time.split(' - ')[0];
+      const timeB = b.time.split(' - ')[0];
+      return timeA.localeCompare(timeB);
+    });
+
+    res.json({
+      success: true,
+      day: dayName,
+      date: today.toISOString().split('T')[0],
+      userClass: userClass,
+      classes: myClasses,
+      count: myClasses.length
+    });
+
+  } catch (error) {
+    console.error('Get my classes error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching your classes',
+      error: error.message
+    });
+  }
+};
+
+/**
  * Get today's timetable
  * @route GET /api/timetable/today
  * @access Public

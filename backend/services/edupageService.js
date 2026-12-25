@@ -30,6 +30,7 @@ async function fetchAllClassesTimetable() {
     let allSchedules = [];
     let allSubjects = [];
     let allTeachers = [];
+    let allClasses = [];
     let periods = [];
     
     // Fetch timetable for each class
@@ -62,6 +63,13 @@ async function fetchAllClassesTimetable() {
           }
         });
         
+        // Merge classes
+        classData.classes.forEach(cls => {
+          if (!allClasses.find(c => c.id === cls.id)) {
+            allClasses.push(cls);
+          }
+        });
+        
         // Use periods from first successful fetch
         if (periods.length === 0 && classData.periods) {
           periods = classData.periods;
@@ -82,7 +90,7 @@ async function fetchAllClassesTimetable() {
       subjects: allSubjects,
       teachers: allTeachers,
       periods: periods,
-      classes: []
+      classes: allClasses
     };
     
   } catch (error) {
@@ -118,7 +126,10 @@ async function fetchTimetableData(classId = '-62', num = '18') {
           headers: {
             'Content-Type': 'application/json',
             'X-Requested-With': 'XMLHttpRequest'
-          }
+          },
+          httpsAgent: new (require('https').Agent)({
+            rejectUnauthorized: false  // ✅ Bypass SSL verification
+          })
         });
 
         if (response.data && response.data.r) {
@@ -189,6 +200,17 @@ function parseTimetableData(data) {
           id: subject.id,
           name: subject.short || subject.name,
           fullName: subject.name
+        }));
+      }
+
+      // Extract classes (e.g., FSD 5A, CSE 3B, etc.)
+      if (dbData.classes) {
+        timetable.classes = Object.values(dbData.classes).map(cls => ({
+          id: cls.id,
+          name: cls.short || cls.name,
+          fullName: cls.name,
+          classroomid: cls.classroomid,
+          teacherid: cls.teacherid
         }));
       }
 
@@ -281,7 +303,10 @@ async function fetchViaBrowserSimulation(classId, num) {
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.5',
       },
-      timeout: 10000
+      timeout: 10000,
+      httpsAgent: new (require('https').Agent)({
+        rejectUnauthorized: false  // ✅ Bypass SSL verification for EduPage
+      })
     });
 
     // Parse HTML
@@ -394,6 +419,35 @@ function generateSampleMRUTimetable() {
     { id: 'T009', name: 'PRIYA', fullName: 'Priya' },
   ];
 
+  // MRU Classes (B.Tech programs with sections)
+  const classes = [
+    // FSD (Full Stack Development)
+    { id: 'FSD5A', name: 'FSD 5A', fullName: 'B.Tech FSD Sem 5 Section A' },
+    { id: 'FSD5B', name: 'FSD 5B', fullName: 'B.Tech FSD Sem 5 Section B' },
+    { id: 'FSD5C', name: 'FSD 5C', fullName: 'B.Tech FSD Sem 5 Section C' },
+    { id: 'FSD3A', name: 'FSD 3A', fullName: 'B.Tech FSD Sem 3 Section A' },
+    { id: 'FSD3B', name: 'FSD 3B', fullName: 'B.Tech FSD Sem 3 Section B' },
+    
+    // CSE (Computer Science Engineering)
+    { id: 'CSE5A', name: 'CSE 5A', fullName: 'B.Tech CSE Sem 5 Section A' },
+    { id: 'CSE5B', name: 'CSE 5B', fullName: 'B.Tech CSE Sem 5 Section B' },
+    { id: 'CSE3A', name: 'CSE 3A', fullName: 'B.Tech CSE Sem 3 Section A' },
+    { id: 'CSE3B', name: 'CSE 3B', fullName: 'B.Tech CSE Sem 3 Section B' },
+    
+    // AIML (AI & Machine Learning)
+    { id: 'AIML5A', name: 'AIML 5A', fullName: 'B.Tech AIML Sem 5 Section A' },
+    { id: 'AIML5B', name: 'AIML 5B', fullName: 'B.Tech AIML Sem 5 Section B' },
+    { id: 'AIML3A', name: 'AIML 3A', fullName: 'B.Tech AIML Sem 3 Section A' },
+    
+    // CSTI (Cyber Security)
+    { id: 'CSTI5A', name: 'CSTI 5A', fullName: 'B.Tech CSTI Sem 5 Section A' },
+    { id: 'CSTI3A', name: 'CSTI 3A', fullName: 'B.Tech CSTI Sem 3 Section A' },
+    
+    // ECE (Electronics)
+    { id: 'ECE5A', name: 'ECE 5A', fullName: 'B.Tech ECE Sem 5 Section A' },
+    { id: 'ECE3A', name: 'ECE 3A', fullName: 'B.Tech ECE Sem 3 Section A' },
+  ];
+
   const periods = [
     { period: 1, name: '1st Period', starttime: '08:10', endtime: '09:00' },
     { period: 2, name: '2nd Period', starttime: '09:00', endtime: '09:50' },
@@ -430,6 +484,7 @@ function generateSampleMRUTimetable() {
         
         schedule.push({
           id: `SCH_${day}_${room.id}_${period}`,
+          classId: classes[Math.floor(Math.random() * classes.length)].id,  // ✅ Assign random class
           roomId: room.id,
           subjectId: subjects[Math.floor(Math.random() * subjects.length)].id,
           teacherId: teachers[Math.floor(Math.random() * teachers.length)].id,
@@ -441,7 +496,7 @@ function generateSampleMRUTimetable() {
     });
   }
 
-  console.log(`✅ Generated ${rooms.length} rooms (excluding staff rooms), ${schedule.length} scheduled classes`);
+  console.log(`✅ Generated ${rooms.length} rooms (excluding staff rooms), ${schedule.length} scheduled classes for ${classes.length} different classes`);
 
   return {
     rooms,
@@ -449,7 +504,7 @@ function generateSampleMRUTimetable() {
     teachers,
     schedule,
     periods,
-    classes: []
+    classes  // ✅ Now returns actual classes
   };
 }
 
@@ -457,7 +512,7 @@ function generateSampleMRUTimetable() {
  * Transform EduPage data to your app's format
  */
 function transformToAppFormat(edupageData, targetDate = new Date()) {
-  const { rooms, schedule, periods, subjects, teachers } = edupageData;
+  const { rooms, schedule, periods, subjects, teachers, classes } = edupageData;
   
   const appRooms = rooms.map(room => {
     // Find classes for this room today
@@ -469,11 +524,14 @@ function transformToAppFormat(edupageData, targetDate = new Date()) {
         const period = periods.find(p => p.period === s.period);
         const subject = subjects.find(sub => sub.id === s.subjectId);
         const teacher = teachers.find(t => t.id === s.teacherId);
+        const classInfo = classes.find(c => c.id === s.classId);
         
         return {
           subject: subject?.name || 'Unknown',
           time: period ? `${period.starttime} - ${period.endtime}` : 'Unknown',
           teacher: teacher?.name || 'Unknown',
+          className: classInfo?.name || classInfo?.fullName || 'Unknown',  // e.g., "FSD 5A"
+          classId: s.classId,
           startTime: period?.starttime,
           endTime: period?.endtime
         };
