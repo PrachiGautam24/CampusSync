@@ -12,7 +12,11 @@ export default function LoginScreen({ navigation }) {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
+      if (typeof window !== 'undefined') {
+        window.alert('Please enter both email and password');
+      } else {
+        Alert.alert('Error', 'Please enter both email and password');
+      }
       return;
     }
 
@@ -29,10 +33,13 @@ export default function LoginScreen({ navigation }) {
         }
       }
     } catch (error) {
-      Alert.alert(
-        'Login Failed', 
-        error.message || 'Invalid credentials. Please check your email and password.'
-      );
+      console.error('Login error:', error);
+      const errorMessage = error.message || 'Invalid credentials. Please check your email and password.';
+      if (typeof window !== 'undefined') {
+        window.alert(`Login Failed\n\n${errorMessage}`);
+      } else {
+        Alert.alert('Login Failed', errorMessage);
+      }
     } finally {
       setLoading(false);
     }

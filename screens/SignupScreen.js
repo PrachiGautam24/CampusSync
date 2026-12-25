@@ -16,22 +16,38 @@ export default function SignupScreen({ navigation }) {
 
   const handleRegister = async () => {
     if (!fullName || !email || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill all fields');
+      if (typeof window !== 'undefined') {
+        window.alert('Please fill all fields');
+      } else {
+        Alert.alert('Error', 'Please fill all fields');
+      }
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      if (typeof window !== 'undefined') {
+        window.alert('Passwords do not match');
+      } else {
+        Alert.alert('Error', 'Passwords do not match');
+      }
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters long');
+      if (typeof window !== 'undefined') {
+        window.alert('Password must be at least 6 characters long');
+      } else {
+        Alert.alert('Error', 'Password must be at least 6 characters long');
+      }
       return;
     }
 
     if (!email.includes('@')) {
-      Alert.alert('Error', 'Please use a valid email address');
+      if (typeof window !== 'undefined') {
+        window.alert('Please use a valid email address');
+      } else {
+        Alert.alert('Error', 'Please use a valid email address');
+      }
       return;
     }
 
@@ -45,26 +61,41 @@ export default function SignupScreen({ navigation }) {
       });
 
       if (response.success) {
-        // Navigate to verify email screen
-        Alert.alert(
-          'Success',
-          'Account created! Please verify your email.',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation.navigate('VerifyEmail', { 
-                email,
-                verificationCode: response.verificationCode // For demo purposes
-              })
-            }
-          ]
-        );
+        // On web, just navigate directly to dashboard
+        // On mobile, show alert then navigate to verify email
+        if (typeof window !== 'undefined') {
+          // Web: Navigate to dashboard immediately
+          if (selectedRole === 'teacher') {
+            navigation.navigate('TeacherDashboard');
+          } else {
+            navigation.navigate('Dashboard');
+          }
+        } else {
+          // Mobile: Show alert and go to verify email
+          Alert.alert(
+            'Success',
+            'Account created! Please verify your email.',
+            [
+              {
+                text: 'OK',
+                onPress: () => navigation.navigate('VerifyEmail', { 
+                  email,
+                  verificationCode: response.verificationCode
+                })
+              }
+            ]
+          );
+        }
       }
     } catch (error) {
-      Alert.alert(
-        'Registration Failed',
-        error.message || 'Could not create account. Please try again.'
-      );
+      if (typeof window !== 'undefined') {
+        window.alert(error.message || 'Could not create account. Please try again.');
+      } else {
+        Alert.alert(
+          'Registration Failed',
+          error.message || 'Could not create account. Please try again.'
+        );
+      }
     } finally {
       setLoading(false);
     }
