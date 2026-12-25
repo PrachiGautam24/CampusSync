@@ -1,11 +1,15 @@
 import axios from 'axios';
 
 // API Configuration
-// Use relative /api path in production so frontend and backend share same domain
+// Use relative /api path in production (Vercel deployment)
 // In development, point to localhost backend
-const API_URL = process.env.NODE_ENV === 'production' 
+const isProduction = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+const API_URL = isProduction
   ? '/api'  // Production: same domain as frontend
   : 'http://localhost:5000/api';  // Development: local backend
+
+console.log('🌐 Environment:', isProduction ? 'Production' : 'Development');
+console.log('🔗 API URL:', API_URL);
 
 // Create axios instance
 const api = axios.create({

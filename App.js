@@ -1,6 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Platform, View, StyleSheet } from 'react-native';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { BookingProvider } from './BookingContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -85,41 +84,5 @@ export default function App() {
     return null;
   }
 
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.webContainer}>
-        <View style={styles.phoneFrame}>
-          <AppNavigator />
-        </View>
-      </View>
-    );
-  }
-
   return <AppNavigator />;
 }
-
-const styles = StyleSheet.create({
-  webContainer: {
-    width: '100vw',
-    height: '100vh',
-    backgroundColor: '#1a1a1a',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    position: 'fixed',
-    top: 0,
-    left: 0,
-  },
-  phoneFrame: {
-    width: 390,
-    height: 844,
-    maxHeight: '95vh',
-    backgroundColor: 'white',
-    overflow: 'hidden',
-    borderRadius: 40,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.3,
-    shadowRadius: 40,
-  },
-});
