@@ -140,15 +140,15 @@ function setupTimetableSync() {
   const edupageService = require('./services/edupageService');
   const Room = require('./models/Room');
 
-  console.log('⏰ Timetable auto-sync scheduled for 6:00 AM daily (fetching ALL classes)');
+  console.log('⏰ Timetable auto-sync scheduled for 6:00 AM daily');
 
   // Sync every day at 6:00 AM
   cron.schedule('0 6 * * *', async () => {
     try {
-      console.log('🔄 [CRON] Starting automatic timetable sync for ALL classes...');
+      console.log('🔄 [CRON] Starting automatic timetable sync...');
       
-      const edupageData = await edupageService.fetchAllClassesTimetable();
-      const rooms = edupageService.transformToAppFormat(edupageData);
+      const tables = await edupageService.fetchTimetableData();
+      const rooms = await edupageService.transformToAppFormat(tables);
 
       let updatedCount = 0;
       for (const roomData of rooms) {
@@ -168,12 +168,12 @@ function setupTimetableSync() {
     }
   });
 
-  // Also sync on server startup (optional)
+  // Also sync on server startup
   setTimeout(async () => {
     try {
-      console.log('🔄 Performing initial timetable sync for ALL classes...');
-      const edupageData = await edupageService.fetchAllClassesTimetable();
-      const rooms = edupageService.transformToAppFormat(edupageData);
+      console.log('🔄 Performing initial timetable sync...');
+      const tables = await edupageService.fetchTimetableData();
+      const rooms = await edupageService.transformToAppFormat(tables);
       console.log(`✅ Initial sync complete: ${rooms.length} rooms processed`);
     } catch (error) {
       console.log('⚠️ Initial sync skipped:', error.message);

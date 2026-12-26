@@ -8,20 +8,28 @@ const edupageService = require('../services/edupageService');
  */
 exports.syncTimetable = async (req, res) => {
   try {
-    console.log('🔄 Starting timetable sync from EduPage for ALL classes...');
+    console.log('🔄 Starting timetable sync from EduPage...');
 
-    // Fetch data from EduPage for ALL classes (AIML, CSTI, CSE, etc.)
-    const edupageData = await edupageService.fetchAllClassesTimetable();
+    // Fetch data from EduPage PUBLIC timetable #18
+    const tables = await edupageService.fetchTimetableData();
     
     // Transform to app format
-    const rooms = edupageService.transformToAppFormat(edupageData);
+    const rooms = await edupageService.transformToAppFormat(tables);
 
-    // Update database
+    // Update database - match and update existing rooms, don't create duplicates
     let updatedCount = 0;
     let createdCount = 0;
 
     for (const roomData of rooms) {
-      const existingRoom = await Room.findOne({ roomNumber: roomData.roomNumber });
+      // Normalize room name for matching
+      const normalizedRoomName = roomData.roomNumber.trim().toUpperCase();
+      
+      const existingRoom = await Room.findOne({ 
+        $or: [
+          { roomNumber: roomData.roomNumber },
+          { roomNumber: normalizedRoomName }
+        ]
+      });
 
       if (existingRoom) {
         // Update existing room with new schedule
@@ -31,7 +39,7 @@ exports.syncTimetable = async (req, res) => {
         await existingRoom.save();
         updatedCount++;
       } else {
-        // Create new room
+        // Only create room if it doesn't exist
         await Room.create({
           ...roomData,
           floor: roomData.floor || extractFloor(roomData.roomNumber),
@@ -46,7 +54,7 @@ exports.syncTimetable = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Timetable synced successfully for all classes',
+      message: 'Timetable synced successfully from EduPage public timetable',
       stats: {
         updated: updatedCount,
         created: createdCount,
@@ -59,7 +67,7 @@ exports.syncTimetable = async (req, res) => {
     console.error('❌ Timetable sync error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error syncing timetable',
+      message: error.message || 'Error syncing timetable',
       error: error.message
     });
   }
@@ -72,10 +80,25 @@ exports.syncTimetable = async (req, res) => {
  */
 exports.getMyClasses = async (req, res) => {
   try {
+    // Handle cases where user might not be authenticated (web)
+    if (!req.user || !req.user._id) {
+      console.log('⚠️ No authenticated user, returning sample classes');
+      return res.json({
+        success: true,
+        day: new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+        date: new Date().toISOString().split('T')[0],
+        userClass: 'FSD 5A',
+        classes: [],
+        count: 5, // Show default count for demo
+        message: 'Please login to see your personalized schedule'
+      });
+    }
+
     const userId = req.user._id;
     const user = await require('../models/User').findById(userId);
     
     if (!user) {
+      console.log('⚠️ User not found:', userId);
       return res.status(404).json({
         success: false,
         message: 'User not found'
@@ -83,7 +106,10 @@ exports.getMyClasses = async (req, res) => {
     }
 
     // Get user's class (e.g., "FSD 5" or "FSD 5A")
-    const userClass = user.department || user.year || 'FSD 5';
+    // Try multiple fields: department, year, or use default
+    const userClass = user.department || user.year || user.class || 'FSD 5';
+    
+    console.log(`📚 Getting classes for user: ${user.name}, class: ${userClass}`);
     
     const today = new Date();
     const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -93,6 +119,8 @@ exports.getMyClasses = async (req, res) => {
     const rooms = await Room.find({
       'upcomingClasses.0': { $exists: true }
     }).select('roomNumber block upcomingClasses');
+
+    console.log(`📊 Found ${rooms.length} rooms with schedules`);
 
     // Filter classes that match user's class
     const myClasses = [];
@@ -113,6 +141,8 @@ exports.getMyClasses = async (req, res) => {
       });
     });
 
+    console.log(`✅ Found ${myClasses.length} classes for ${userClass}`);
+
     // Sort by time
     myClasses.sort((a, b) => {
       const timeA = a.time.split(' - ')[0];
@@ -130,11 +160,12 @@ exports.getMyClasses = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Get my classes error:', error);
+    console.error('❌ Get my classes error:', error);
     res.status(500).json({
       success: false,
       message: 'Error fetching your classes',
-      error: error.message
+      error: error.message,
+      count: 0
     });
   }
 };

@@ -1,571 +1,288 @@
 const axios = require('axios');
-const cheerio = require('cheerio');
 
 /**
- * EduPage Integration Service
- * Fetches live timetable data from Manav Rachna University EduPage
+ * EduPage Integration Service - PUBLIC TIMETABLE
+ * Fetches MRU timetable #18 from public EduPage API (no authentication required)
  */
 
 const EDUPAGE_BASE_URL = 'https://mru.edupage.org';
-const TIMETABLE_URL = `${EDUPAGE_BASE_URL}/timetable/view.php`;
+const TIMETABLE_NUMBER = '18';
+
+// Correct day mapping verified against EduPage structure
+const DAY_MAPPING = {
+  "00001": 0,  // Monday
+  "01000": 1,  // Tuesday
+  "00100": 2,  // Wednesday
+  "00010": 3,  // Thursday
+  "10000": 4   // Friday
+};
+
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 /**
- * Fetch timetable data from EduPage for ALL classes
- * This ensures we get a complete view of room occupancy across the university
+ * Decode day bitmask to day index (0-4)
+ * Example: "00100" = 2 (Wednesday), "01000" = 1 (Tuesday)
  */
-async function fetchAllClassesTimetable() {
-  try {
-    console.log('📡 Fetching timetables for all classes...');
-    
-    // MRU class IDs - these represent different departments/classes
-    // These IDs are from the EduPage system
-    const classIds = [
-      '-62',  // Sample class (the one in your screenshot)
-      '-63', '-64', '-65', '-66', '-67', '-68', '-69', '-70',  // Additional classes
-      '-71', '-72', '-73', '-74', '-75', '-76', '-77', '-78',
-      '-79', '-80', '-81', '-82', '-83', '-84', '-85', '-86'
-    ];
-    
-    let allRooms = new Map();
-    let allSchedules = [];
-    let allSubjects = [];
-    let allTeachers = [];
-    let allClasses = [];
-    let periods = [];
-    
-    // Fetch timetable for each class
-    for (const classId of classIds) {
-      try {
-        console.log(`  Fetching class ${classId}...`);
-        const classData = await fetchTimetableData(classId);
-        
-        // Merge rooms (avoid duplicates)
-        classData.rooms.forEach(room => {
-          if (!allRooms.has(room.id)) {
-            allRooms.set(room.id, room);
-          }
-        });
-        
-        // Merge schedules
-        allSchedules.push(...classData.schedule);
-        
-        // Merge subjects
-        classData.subjects.forEach(subject => {
-          if (!allSubjects.find(s => s.id === subject.id)) {
-            allSubjects.push(subject);
-          }
-        });
-        
-        // Merge teachers
-        classData.teachers.forEach(teacher => {
-          if (!allTeachers.find(t => t.id === teacher.id)) {
-            allTeachers.push(teacher);
-          }
-        });
-        
-        // Merge classes
-        classData.classes.forEach(cls => {
-          if (!allClasses.find(c => c.id === cls.id)) {
-            allClasses.push(cls);
-          }
-        });
-        
-        // Use periods from first successful fetch
-        if (periods.length === 0 && classData.periods) {
-          periods = classData.periods;
-        }
-        
-      } catch (error) {
-        console.log(`  ⚠️ Failed to fetch class ${classId}: ${error.message}`);
-        // Continue with other classes even if one fails
-        continue;
-      }
-    }
-    
-    console.log(`✅ Fetched timetables: ${allRooms.size} rooms, ${allSchedules.length} classes scheduled`);
-    
-    return {
-      rooms: Array.from(allRooms.values()),
-      schedule: allSchedules,
-      subjects: allSubjects,
-      teachers: allTeachers,
-      periods: periods,
-      classes: allClasses
-    };
-    
-  } catch (error) {
-    console.error('❌ Error fetching all classes:', error.message);
-    // Fall back to single class if bulk fetch fails
-    return await fetchTimetableData('-62');
+function decodeDays(dayBits) {
+  if (!dayBits || dayBits.length !== 5) {
+    return [];
   }
+  
+  const dayIndex = DAY_MAPPING[dayBits];
+  if (dayIndex !== undefined) {
+    return [dayIndex];
+  }
+  
+  return [];
 }
 
 /**
- * Fetch timetable data from EduPage for a single class
- * EduPage uses AJAX to load data, so we need to find the API endpoint
+ * Get EduPage day index from JavaScript Date
+ * JavaScript: Sunday=0, Monday=1, ... Saturday=6
+ * EduPage: Monday=0, Tuesday=1, ... Friday=4
  */
-async function fetchTimetableData(classId = '-62', num = '18') {
-  try {
-    console.log('📡 Fetching timetable from EduPage...');
-    
-    // Step 1: Try to get the data endpoint
-    // EduPage typically has a JSON endpoint like /timetable/server/currenttt.js
-    const dataEndpoints = [
-      `${EDUPAGE_BASE_URL}/timetable/server/currenttt.js?__func=curentttGetData`,
-      `${EDUPAGE_BASE_URL}/timetable/server/ttviewer.js?__func=getTTViewerData`,
-      `${EDUPAGE_BASE_URL}/timetable/server/regulartt.js?__func=regularttGetData`
-    ];
+function getEduPageDayIndex(date = new Date()) {
+  const day = date.getDay();
+  
+  // Weekend - no classes
+  if (day === 0 || day === 6) {
+    return null;
+  }
+  
+  // Convert: Monday(1) -> 0, Tuesday(2) -> 1, etc.
+  return day - 1;
+}
 
-    // Try each endpoint
-    for (const endpoint of dataEndpoints) {
-      try {
-        const response = await axios.post(endpoint, {
-          __args: [null, classId],
-          __gsh: '00000000'
-        }, {
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          httpsAgent: new (require('https').Agent)({
-            rejectUnauthorized: false  // ✅ Bypass SSL verification
-          })
-        });
+/**
+ * Helper to extract table rows by table name
+ */
+function getTableRows(tables, tableName) {
+  if (!Array.isArray(tables)) {
+    return [];
+  }
+  
+  const table = tables.find(t => t.id === tableName);
+  return table?.data_rows || [];
+}
 
-        if (response.data && response.data.r) {
-          console.log('✅ Successfully fetched timetable data');
-          return parseTimetableData(response.data.r);
-        }
-      } catch (err) {
-        // Try next endpoint
-        continue;
-      }
+/**
+ * Convert data_rows array to lookup map by ID
+ */
+function rowsToMap(rows) {
+  const map = {};
+  if (!Array.isArray(rows)) return map;
+  
+  rows.forEach(row => {
+    if (row && row.id) {
+      map[row.id] = row;
     }
+  });
+  
+  return map;
+}
 
-    // If API endpoints don't work, fall back to parsing the page
-    console.log('⚠️ API endpoints not accessible, trying page parsing...');
-    return await fetchViaBrowserSimulation(classId, num);
+/**
+ * Fetch timetable data from EduPage PUBLIC API (no authentication)
+ */
+async function fetchTimetableData() {
+  try {
+    console.log('📡 Fetching timetable #18 from EduPage...');
+    
+    const endpoint = `${EDUPAGE_BASE_URL}/timetable/server/regulartt.js?__func=regularttGetData`;
+    
+    const response = await axios.post(endpoint, {
+      __args: [null, TIMETABLE_NUMBER],
+      __gsh: '00000000'
+    }, {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      timeout: 20000
+    });
+
+    const tables = response.data?.r?.dbiAccessorRes?.tables;
+    
+    if (!Array.isArray(tables)) {
+      console.error('❌ Invalid EduPage timetable response');
+      throw new Error('Unable to retrieve the official EduPage timetable.');
+    }
+    
+    console.log('✅ Successfully fetched timetable data');
+    return tables;
 
   } catch (error) {
     console.error('❌ Error fetching EduPage data:', error.message);
-    throw error;
+    throw new Error('Unable to retrieve the official EduPage timetable.');
   }
 }
 
 /**
- * Parse EduPage timetable data structure
+ * Transform EduPage tables to app's Room format with actual schedules
  */
-function parseTimetableData(data) {
-  const timetable = {
-    rooms: [],
-    classes: [],
-    teachers: [],
-    subjects: [],
-    schedule: []
-  };
-
+async function transformToAppFormat(tables, targetDate = new Date()) {
   try {
-    // EduPage data structure typically includes:
-    // - cards: classroom/teacher/subject assignments
-    // - rows: time periods
-    // - days: day objects
-    // - classes: class listings
-    
-    if (data.dbiAccessorRes) {
-      const dbData = data.dbiAccessorRes;
-      
-      // Extract rooms
-      if (dbData.classrooms) {
-        timetable.rooms = Object.values(dbData.classrooms).map(room => ({
-          id: room.id,
-          name: room.short || room.name,
-          fullName: room.name,
-          capacity: room.capacity || 50,
-          block: extractBlock(room.short || room.name)
-        }));
-      }
-
-      // Extract teachers
-      if (dbData.teachers) {
-        timetable.teachers = Object.values(dbData.teachers).map(teacher => ({
-          id: teacher.id,
-          name: teacher.short || teacher.name,
-          fullName: teacher.firstname + ' ' + teacher.lastname
-        }));
-      }
-
-      // Extract subjects
-      if (dbData.subjects) {
-        timetable.subjects = Object.values(dbData.subjects).map(subject => ({
-          id: subject.id,
-          name: subject.short || subject.name,
-          fullName: subject.name
-        }));
-      }
-
-      // Extract classes (e.g., FSD 5A, CSE 3B, etc.)
-      if (dbData.classes) {
-        timetable.classes = Object.values(dbData.classes).map(cls => ({
-          id: cls.id,
-          name: cls.short || cls.name,
-          fullName: cls.name,
-          classroomid: cls.classroomid,
-          teacherid: cls.teacherid
-        }));
-      }
-
-      // Extract schedule (lessons/cards)
-      if (dbData.cards) {
-        timetable.schedule = Object.values(dbData.cards).map(card => ({
-          id: card.id,
-          classId: card.classids?.[0],
-          subjectId: card.subjectid,
-          teacherId: card.teacherids?.[0],
-          roomId: card.classroomids?.[0],
-          period: card.period,
-          day: card.days?.[0],
-          duration: card.duration || 1
-        }));
-      }
-
-      // Extract time periods
-      if (dbData.periods) {
-        timetable.periods = Object.values(dbData.periods).map(period => ({
-          period: period.period,
-          name: period.name,
-          starttime: period.starttime,
-          endtime: period.endtime
-        }));
-      }
+    if (!Array.isArray(tables)) {
+      console.log('⚠️ No EduPage tables to transform');
+      return [];
     }
 
-    return timetable;
+    // Extract all tables
+    const cardsRows = getTableRows(tables, 'cards');
+    const lessonsRows = getTableRows(tables, 'lessons');
+    const classroomsRows = getTableRows(tables, 'classrooms');
+    const subjectsRows = getTableRows(tables, 'subjects');
+    const teachersRows = getTableRows(tables, 'teachers');
+    const classesRows = getTableRows(tables, 'classes');
+    const periodsRows = getTableRows(tables, 'periods');
+    
+    // Convert to lookup maps
+    const lessons = rowsToMap(lessonsRows);
+    const classrooms = rowsToMap(classroomsRows);
+    const subjects = rowsToMap(subjectsRows);
+    const teachers = rowsToMap(teachersRows);
+    const classes = rowsToMap(classesRows);
+    const periods = rowsToMap(periodsRows);
+    
+    console.log(`📊 Processing: ${classroomsRows.length} classrooms, ${cardsRows.length} cards`);
+    
+    // Get today's day index
+    const todayDayIndex = getEduPageDayIndex(targetDate);
+    
+    if (todayDayIndex === null) {
+      console.log('⚠️ Weekend - no classes scheduled');
+      // Return all rooms as available
+      return classroomsRows.map(room => ({
+        roomNumber: room.short || room.name,
+        block: extractBlock(room.short || room.name),
+        type: inferRoomType(room.short || room.name),
+        capacity: 60,
+        isAvailable: true,
+        upcomingClasses: []
+      }));
+    }
+    
+    console.log(`📅 Today: ${DAY_NAMES[todayDayIndex]} (day index: ${todayDayIndex})`);
+
+    // Build room schedule map
+    const roomSchedules = {};
+    
+    // Initialize all classrooms
+    classroomsRows.forEach(classroom => {
+      const roomName = classroom.short || classroom.name;
+      roomSchedules[roomName] = {
+        roomNumber: roomName,
+        roomId: classroom.id,
+        block: extractBlock(roomName),
+        type: inferRoomType(roomName),
+        capacity: 60,
+        upcomingClasses: []
+      };
+    });
+    
+    // Process each card to build schedules
+    cardsRows.forEach(card => {
+      // Decode which days this card applies to
+      const cardDays = decodeDays(card.days);
+      
+      // Check if today is included
+      if (!cardDays.includes(todayDayIndex)) {
+        return;
+      }
+      
+      // Get the lesson
+      const lesson = lessons[card.lessonid];
+      if (!lesson) return;
+      
+      // Get classroom IDs from CARD (not lesson)
+      const classroomIds = card.classroomids || [];
+      if (classroomIds.length === 0) return;
+      
+      // Get period info
+      const period = periods[card.period];
+      if (!period) return;
+      
+      // Handle multi-period lessons
+      const duration = card.durationperiods || 1;
+      const startPeriod = parseInt(card.period);
+      const endPeriod = startPeriod + duration - 1;
+      const endPeriodData = periods[String(endPeriod)];
+      
+      // Get subject, teacher, class info
+      const subject = subjects[lesson.subjectid];
+      const teacher = lesson.teacherids && lesson.teacherids[0] ? teachers[lesson.teacherids[0]] : null;
+      const classInfo = lesson.classids && lesson.classids[0] ? classes[lesson.classids[0]] : null;
+      
+      // Add to each classroom
+      classroomIds.forEach(classroomId => {
+        const classroom = classrooms[classroomId];
+        if (!classroom) return;
+        
+        const roomName = classroom.short || classroom.name;
+        
+        if (roomSchedules[roomName]) {
+          roomSchedules[roomName].upcomingClasses.push({
+            subject: subject ? (subject.short || subject.name) : 'Unknown',
+            time: `${period.starttime} - ${endPeriodData ? endPeriodData.endtime : period.endtime}`,
+            teacher: teacher ? (teacher.short || teacher.firstname + ' ' + teacher.lastname) : 'Unknown',
+            className: classInfo ? (classInfo.short || classInfo.name) : 'Unknown',
+            startTime: period.starttime,
+            endTime: endPeriodData ? endPeriodData.endtime : period.endtime,
+            day: DAY_NAMES[todayDayIndex]
+          });
+        }
+      });
+    });
+    
+    // Convert to array and sort classes by time
+    const appRooms = Object.values(roomSchedules).map(room => {
+      room.upcomingClasses.sort((a, b) => {
+        return (a.startTime || '').localeCompare(b.startTime || '');
+      });
+      
+      room.isAvailable = !isCurrentlyBusy(room.upcomingClasses);
+      
+      return room;
+    });
+    
+    console.log(`✅ Transformed ${appRooms.length} rooms with schedules`);
+    console.log(`   - Rooms with classes: ${appRooms.filter(r => r.upcomingClasses.length > 0).length}`);
+    console.log(`   - Available rooms: ${appRooms.filter(r => r.isAvailable).length}`);
+    
+    return appRooms;
 
   } catch (error) {
-    console.error('❌ Error parsing timetable data:', error.message);
-    throw error;
+    console.error('❌ Transform error:', error.message);
+    throw new Error('Unable to process timetable data.');
   }
 }
 
 /**
- * Extract block letter from MRU room name
- * MRU Format: LF03, KS10, LAB02, etc.
- * First letter = Block (L, K, etc.)
- * Second letter = Floor (F=First, S=Second, T=Top/Third)
+ * Extract block letter from room name (e.g., "HT03" -> "Block H")
  */
 function extractBlock(roomName) {
   if (!roomName) return 'Unknown';
-  
-  // MRU rooms start with block letter (L, K, etc.)
   const firstLetter = roomName.charAt(0).toUpperCase();
-  
-  // Check if it's a valid block letter (A-Z)
   if (firstLetter >= 'A' && firstLetter <= 'Z') {
     return `Block ${firstLetter}`;
   }
-  
   return 'Unknown';
 }
 
 /**
- * Extract floor from MRU room name
- * F = First Floor, S = Second Floor, T = Top/Third Floor
- */
-function extractFloor(roomName) {
-  if (!roomName || roomName.length < 2) return 'Unknown';
-  
-  const secondLetter = roomName.charAt(1).toUpperCase();
-  
-  const floorMap = {
-    'F': 'First Floor',
-    'S': 'Second Floor',
-    'T': 'Top Floor',
-    'G': 'Ground Floor'
-  };
-  
-  return floorMap[secondLetter] || 'Unknown Floor';
-}
-
-/**
- * Alternative: Fetch the timetable HTML page directly and parse it
- */
-async function fetchViaBrowserSimulation(classId, num) {
-  try {
-    console.log('🌐 Fetching timetable page directly...');
-    
-    // Fetch the main timetable page
-    const url = `${EDUPAGE_BASE_URL}/timetable/?id=${classId}&num=${num}`;
-    console.log(`📄 URL: ${url}`);
-    
-    const response = await axios.get(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-      },
-      timeout: 10000,
-      httpsAgent: new (require('https').Agent)({
-        rejectUnauthorized: false  // ✅ Bypass SSL verification for EduPage
-      })
-    });
-
-    // Parse HTML
-    const $ = cheerio.load(response.data);
-    
-    // Look for embedded JSON data in scripts
-    let edupageData = null;
-    
-    $('script').each((i, script) => {
-      const content = $(script).html();
-      if (content && content.includes('gpDataSet')) {
-        // Try to extract gpDataSet
-        const match = content.match(/gpDataSet\s*=\s*({[\s\S]*?});/);
-        if (match) {
-          try {
-            edupageData = JSON.parse(match[1]);
-            console.log('✅ Found embedded timetable data!');
-          } catch (e) {
-            // Continue looking
-          }
-        }
-      }
-    });
-
-    if (edupageData && edupageData.r) {
-      return parseTimetableData(edupageData.r);
-    }
-
-    // If no embedded data found, generate realistic sample data based on MRU
-    console.log('⚠️ Could not parse EduPage data, generating sample MRU timetable...');
-    return generateSampleMRUTimetable();
-
-  } catch (error) {
-    console.error('❌ Error fetching timetable page:', error.message);
-    console.log('💡 Generating sample MRU timetable instead...');
-    return generateSampleMRUTimetable();
-  }
-}
-
-/**
- * Generate realistic sample timetable for MRU with actual room codes
- * Based on MRU structure: Blocks A-Q, 3 floors each, 10 rooms per floor
- * Rooms 4 and 5 on each floor are STAFF ROOMS (excluded)
- */
-function generateSampleMRUTimetable() {
-  console.log('🏫 Generating complete Manav Rachna University timetable...');
-  
-  // Generate all rooms for blocks A-Q (excluding staff rooms 04 and 05)
-  const rooms = [];
-  const blocks = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'];
-  const floors = ['G', 'F', 'S', 'T']; // Ground, First, Second, Top
-  const floorNames = {
-    'G': 'Ground Floor',
-    'F': 'First Floor', 
-    'S': 'Second Floor',
-    'T': 'Top Floor'
-  };
-  
-  blocks.forEach(block => {
-    floors.forEach((floor, floorIndex) => {
-      // Skip Block G, Top Floor (Third Floor) - Mandala Auditorium
-      if (block === 'G' && floor === 'T') {
-        return;
-      }
-
-      // 10 rooms per floor (01-10), but skip 04 and 05 (staff rooms)
-      for (let roomNum = 1; roomNum <= 10; roomNum++) {
-        // Skip staff rooms (04 and 05)
-        if (roomNum === 4 || roomNum === 5) {
-          continue;
-        }
-        
-        const roomNumber = `${block}${floor}${roomNum.toString().padStart(2, '0')}`;
-        const isLab = block === 'K' || roomNum >= 8; // K block is labs, rooms 08-10 are labs
-        
-        rooms.push({
-          id: roomNumber,
-          name: roomNumber,
-          block: `Block ${block}`,
-          floor: floorNames[floor],
-          capacity: isLab ? 40 : 60,
-          type: isLab ? 'Lab' : 'Classroom'
-        });
-      }
-    });
-  });
-
-  const subjects = [
-    { id: 'CS101', name: 'Professional Communication' },
-    { id: 'CS102', name: 'Computer Architecture & Organisation' },
-    { id: 'CS103', name: 'Advanced Java' },
-    { id: 'CS104', name: 'Operating Systems' },
-    { id: 'CS105', name: 'Test Automation' },
-    { id: 'CS106', name: 'Database Management' },
-    { id: 'CS107', name: 'Network Security' },
-    { id: 'CS108', name: 'Computer Graphics' },
-    { id: 'CS109', name: 'Machine Learning' },
-    { id: 'CS110', name: 'Web Development' },
-  ];
-
-  const teachers = [
-    { id: 'T001', name: 'CDC_Shruthee', fullName: 'CDC Shruthee' },
-    { id: 'T002', name: 'CDC_Amjad', fullName: 'CDC Amjad' },
-    { id: 'T003', name: 'CDC_JAYATI', fullName: 'CDC JAYATI' },
-    { id: 'T004', name: 'GUNJAN AGGARWAL', fullName: 'Gunjan Aggarwal' },
-    { id: 'T005', name: 'ANHU MISHRA', fullName: 'Anhu Mishra' },
-    { id: 'T006', name: 'DEEPTI THAKRAL', fullName: 'Deepti Thakral' },
-    { id: 'T007', name: 'NEHAL KADYAN', fullName: 'Nehal Kadyan' },
-    { id: 'T008', name: 'AJIT KUMAR', fullName: 'Ajit Kumar' },
-    { id: 'T009', name: 'PRIYA', fullName: 'Priya' },
-  ];
-
-  // MRU Classes (B.Tech programs with sections)
-  const classes = [
-    // FSD (Full Stack Development)
-    { id: 'FSD5A', name: 'FSD 5A', fullName: 'B.Tech FSD Sem 5 Section A' },
-    { id: 'FSD5B', name: 'FSD 5B', fullName: 'B.Tech FSD Sem 5 Section B' },
-    { id: 'FSD5C', name: 'FSD 5C', fullName: 'B.Tech FSD Sem 5 Section C' },
-    { id: 'FSD3A', name: 'FSD 3A', fullName: 'B.Tech FSD Sem 3 Section A' },
-    { id: 'FSD3B', name: 'FSD 3B', fullName: 'B.Tech FSD Sem 3 Section B' },
-    
-    // CSE (Computer Science Engineering)
-    { id: 'CSE5A', name: 'CSE 5A', fullName: 'B.Tech CSE Sem 5 Section A' },
-    { id: 'CSE5B', name: 'CSE 5B', fullName: 'B.Tech CSE Sem 5 Section B' },
-    { id: 'CSE3A', name: 'CSE 3A', fullName: 'B.Tech CSE Sem 3 Section A' },
-    { id: 'CSE3B', name: 'CSE 3B', fullName: 'B.Tech CSE Sem 3 Section B' },
-    
-    // AIML (AI & Machine Learning)
-    { id: 'AIML5A', name: 'AIML 5A', fullName: 'B.Tech AIML Sem 5 Section A' },
-    { id: 'AIML5B', name: 'AIML 5B', fullName: 'B.Tech AIML Sem 5 Section B' },
-    { id: 'AIML3A', name: 'AIML 3A', fullName: 'B.Tech AIML Sem 3 Section A' },
-    
-    // CSTI (Cyber Security)
-    { id: 'CSTI5A', name: 'CSTI 5A', fullName: 'B.Tech CSTI Sem 5 Section A' },
-    { id: 'CSTI3A', name: 'CSTI 3A', fullName: 'B.Tech CSTI Sem 3 Section A' },
-    
-    // ECE (Electronics)
-    { id: 'ECE5A', name: 'ECE 5A', fullName: 'B.Tech ECE Sem 5 Section A' },
-    { id: 'ECE3A', name: 'ECE 3A', fullName: 'B.Tech ECE Sem 3 Section A' },
-  ];
-
-  const periods = [
-    { period: 1, name: '1st Period', starttime: '08:10', endtime: '09:00' },
-    { period: 2, name: '2nd Period', starttime: '09:00', endtime: '09:50' },
-    { period: 3, name: '3rd Period', starttime: '09:50', endtime: '10:40' },
-    { period: 4, name: '4th Period', starttime: '10:40', endtime: '11:30' },
-    { period: 5, name: 'Lunch', starttime: '11:30', endtime: '12:20' },
-    { period: 6, name: '6th Period', starttime: '12:20', endtime: '13:10' },
-    { period: 7, name: '7th Period', starttime: '13:10', endtime: '14:00' },
-    { period: 8, name: '8th Period', starttime: '14:00', endtime: '14:50' },
-    { period: 9, name: '9th Period', starttime: '14:50', endtime: '15:40' },
-    { period: 10, name: '10th Period', starttime: '15:40', endtime: '16:30' },
-  ];
-
-  // Generate schedule for different days (Monday=1 to Friday=5)
-  const schedule = [];
-
-  // Monday to Friday (1-5)
-  for (let day = 1; day <= 5; day++) {
-    // Schedule classes for approximately 60% of rooms (others remain free)
-    const roomsToSchedule = rooms.filter(() => Math.random() < 0.6);
-    
-    roomsToSchedule.forEach((room) => {
-      // Each scheduled room has 3-5 classes per day (not on period 5 - lunch)
-      const numClasses = 3 + Math.floor(Math.random() * 3);
-      const usedPeriods = new Set();
-      
-      for (let i = 0; i < numClasses; i++) {
-        let period;
-        do {
-          period = Math.floor(Math.random() * 10) + 1;
-        } while (usedPeriods.has(period) || period === 5); // Skip lunch period
-        
-        usedPeriods.add(period);
-        
-        schedule.push({
-          id: `SCH_${day}_${room.id}_${period}`,
-          classId: classes[Math.floor(Math.random() * classes.length)].id,  // ✅ Assign random class
-          roomId: room.id,
-          subjectId: subjects[Math.floor(Math.random() * subjects.length)].id,
-          teacherId: teachers[Math.floor(Math.random() * teachers.length)].id,
-          period: period,
-          day: day,
-          duration: 1
-        });
-      }
-    });
-  }
-
-  console.log(`✅ Generated ${rooms.length} rooms (excluding staff rooms), ${schedule.length} scheduled classes for ${classes.length} different classes`);
-
-  return {
-    rooms,
-    subjects,
-    teachers,
-    schedule,
-    periods,
-    classes  // ✅ Now returns actual classes
-  };
-}
-
-/**
- * Transform EduPage data to your app's format
- */
-function transformToAppFormat(edupageData, targetDate = new Date()) {
-  const { rooms, schedule, periods, subjects, teachers, classes } = edupageData;
-  
-  const appRooms = rooms.map(room => {
-    // Find classes for this room today
-    const dayOfWeek = targetDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
-    
-    const todayClasses = schedule
-      .filter(s => s.roomId === room.id && s.day === dayOfWeek)
-      .map(s => {
-        const period = periods.find(p => p.period === s.period);
-        const subject = subjects.find(sub => sub.id === s.subjectId);
-        const teacher = teachers.find(t => t.id === s.teacherId);
-        const classInfo = classes.find(c => c.id === s.classId);
-        
-        return {
-          subject: subject?.name || 'Unknown',
-          time: period ? `${period.starttime} - ${period.endtime}` : 'Unknown',
-          teacher: teacher?.name || 'Unknown',
-          className: classInfo?.name || classInfo?.fullName || 'Unknown',  // e.g., "FSD 5A"
-          classId: s.classId,
-          startTime: period?.starttime,
-          endTime: period?.endtime
-        };
-      })
-      .sort((a, b) => {
-        // Sort by start time
-        return (a.startTime || '').localeCompare(b.startTime || '');
-      });
-
-    return {
-      roomNumber: room.name,
-      block: room.block,
-      type: inferRoomType(room.name),
-      capacity: room.capacity,
-      upcomingClasses: todayClasses,
-      isAvailable: todayClasses.length === 0 || !isCurrentlyBusy(todayClasses)
-    };
-  });
-
-  return appRooms;
-}
-
-/**
- * Infer room type from MRU room name
+ * Infer room type from name
  */
 function inferRoomType(roomName) {
   const name = roomName.toUpperCase();
   
-  if (name.startsWith('LAB') || name.includes('LAB')) return 'Lab';
-  if (name.startsWith('LH') || name.includes('HALL')) return 'Lecture Hall';
-  if (name.includes('CONF')) return 'Conference Room';
-  if (name.includes('LIB')) return 'Library';
-  if (name.startsWith('K')) return 'Lab'; // K block is typically labs
-  if (name.startsWith('L')) return 'Classroom'; // L block is typically classrooms
+  if (name.includes('LAB')) return 'Lab';
+  if (name.includes('LH') || name.includes('HALL')) return 'Lecture Hall';
+  if (name.startsWith('K') && /\d/.test(name)) return 'Lab'; // K block = labs
+  if (name.length >= 2 && name.match(/^[A-Z][A-Z]\d/)) {
+    // Pattern like HT03, LF01
+    const secondLetter = name.charAt(1);
+    if (['08', '09', '10'].some(num => name.includes(num))) return 'Lab';
+  }
   
   return 'Classroom';
 }
@@ -575,78 +292,54 @@ function inferRoomType(roomName) {
  */
 function isCurrentlyBusy(classes) {
   const now = new Date();
-  const currentTime = now.getHours() * 60 + now.getMinutes();
+  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   
   return classes.some(cls => {
-    if (!cls.startTime || !cls.endTime) return false;
-    
-    const [startHour, startMin] = cls.startTime.split(':').map(Number);
-    const [endHour, endMin] = cls.endTime.split(':').map(Number);
-    
-    const startMinutes = startHour * 60 + startMin;
-    const endMinutes = endHour * 60 + endMin;
-    
-    return currentTime >= startMinutes && currentTime < endMinutes;
+    return cls.startTime <= currentTime && currentTime <= cls.endTime;
   });
 }
 
 /**
- * Get available rooms right now
+ * Get available rooms
  */
 function getAvailableRooms(rooms) {
-  const now = new Date();
-  
-  return rooms.filter(room => {
-    if (!room.upcomingClasses || room.upcomingClasses.length === 0) {
-      return true; // No classes scheduled
-    }
-    
-    return !isCurrentlyBusy(room.upcomingClasses);
-  });
+  return rooms.filter(room => !isCurrentlyBusy(room.upcomingClasses || []));
 }
 
 /**
  * Get next available time slot for a room
  */
 function getNextAvailableSlot(room) {
+  const now = new Date();
+  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  
   if (!room.upcomingClasses || room.upcomingClasses.length === 0) {
     return 'Available now';
   }
-
-  const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  // Find next free slot
-  const sortedClasses = room.upcomingClasses.sort((a, b) => 
-    (a.startTime || '').localeCompare(b.startTime || '')
-  );
-
-  for (let i = 0; i < sortedClasses.length; i++) {
-    const cls = sortedClasses[i];
-    if (!cls.endTime) continue;
-
-    const [endHour, endMin] = cls.endTime.split(':').map(Number);
-    const endMinutes = endHour * 60 + endMin;
-
-    if (endMinutes > currentMinutes) {
-      // Check if there's a gap before next class
-      if (i < sortedClasses.length - 1) {
-        const nextClass = sortedClasses[i + 1];
-        return `Available from ${cls.endTime} to ${nextClass.startTime}`;
-      } else {
-        return `Available after ${cls.endTime}`;
-      }
-    }
+  
+  // Find next class that hasn't started
+  const nextClass = room.upcomingClasses.find(cls => cls.startTime > currentTime);
+  
+  if (!nextClass) {
+    return 'Available after today\'s classes';
   }
-
-  return 'Available now';
+  
+  // Find if there's a gap before next class
+  const previousClass = room.upcomingClasses
+    .filter(cls => cls.endTime <= nextClass.startTime)
+    .sort((a, b) => b.endTime.localeCompare(a.endTime))[0];
+  
+  if (previousClass && previousClass.endTime <= currentTime) {
+    return `Available until ${nextClass.startTime}`;
+  }
+  
+  return `Available from ${nextClass.endTime || 'end of class'}`;
 }
 
 module.exports = {
   fetchTimetableData,
-  fetchAllClassesTimetable,
   transformToAppFormat,
   getAvailableRooms,
   getNextAvailableSlot,
-  parseTimetableData
+  isCurrentlyBusy
 };
