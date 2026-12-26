@@ -182,3 +182,6 @@ function setupTimetableSync() {
 }
 
 
+
+// Export app for Vercel serverless
+module.exports = app;
