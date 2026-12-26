@@ -1,9 +1,8 @@
 const mongoose = require('mongoose');
+require('dotenv').config();
 const Room = require('./models/Room');
 
-const MONGODB_URI = 'mongodb+srv://bhavikaahuja495_db_user:YZ2rkIaec1WZpwyl@cluster0.t0xayxw.mongodb.net/campussync';
-
-mongoose.connect(MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI)
   .then(async () => {
     console.log('✅ Connected to MongoDB');
     
