@@ -29,7 +29,7 @@ export default function DashboardScreen({ route, navigation }) {
         activityAPI.getActivities({ limit: 1 }).catch(() => ({ success: true, data: [] })),
         notificationAPI.getUnreadCount().catch(() => ({ success: true, count: 0 })),
         timetableAPI.getMyClasses().catch(() => ({ success: true, classes: [], count: 0 }))
-      ));
+      ]);
 
       setStats({
         todayClasses: myClassesRes.count || 0,
