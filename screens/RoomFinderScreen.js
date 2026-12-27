@@ -24,6 +24,32 @@ const getTodayDate = () => {
   return today.toISOString().split('T')[0];
 };
 
+// Helper function to generate disabled weekend dates for the next 3 months
+const getDisabledWeekendDates = () => {
+  const disabledDates = {};
+  const today = new Date();
+  
+  // Generate disabled dates for the next 90 days
+  for (let i = 0; i < 90; i++) {
+    const date = new Date(today);
+    date.setDate(today.getDate() + i);
+    const dayOfWeek = date.getDay();
+    
+    // If Saturday (6) or Sunday (0)
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      const dateString = date.toISOString().split('T')[0];
+      disabledDates[dateString] = {
+        disabled: true,
+        disableTouchEvent: true,
+        textColor: '#D1D5DB'
+      };
+    }
+  }
+  
+  return disabledDates;
+};
+
+
 // Time slot options for picker
 const times = [
   '8:00 AM – 10:00 AM',
@@ -389,13 +415,23 @@ export default function RoomFinderScreen({ navigation }) {
             <Calendar
               current={selectedDate}
               onDayPress={(day) => {
+                // Check if the selected day is a weekend
+                const selectedDayOfWeek = new Date(day.dateString).getDay();
+                if (selectedDayOfWeek === 0 || selectedDayOfWeek === 6) {
+                  Alert.alert('Weekend Not Available', 'Saturday and Sunday are holidays. Please select a weekday (Monday-Friday).');
+                  return;
+                }
+                
                 setSelectedDate(day.dateString);
                 setDate(formatDateForDisplay(day.dateString));
                 setShowDatePicker(false);
               }}
               markedDates={{
-                [selectedDate]: { selected: true, selectedColor: '#0EA5E9' }
+                [selectedDate]: { selected: true, selectedColor: '#0EA5E9' },
+                // Mark weekends as disabled
+                ...getDisabledWeekendDates()
               }}
+              disableAllTouchEventsForDisabledDays={true}
               theme={{
                 backgroundColor: '#ffffff',
                 calendarBackground: '#ffffff',
