@@ -20,9 +20,18 @@ export default function AvailableRoomsScreen({ route, navigation }) {
   const [rooms, setRooms] = useState(initialRooms || []);
   const [loading, setLoading] = useState(!initialRooms);
   const [refreshing, setRefreshing] = useState(false);
+  const [weekendMessage, setWeekendMessage] = useState('');
 
   const blocks = ['All Blocks', 'Block A', 'Block B', 'Block C', 'Block D', 'Block E', 'Block F', 'Block G', 'Block H', 'Block I', 'Block J', 'Block K', 'Block L', 'Block M', 'Block N', 'Block O', 'Block P', 'Block Q'];
   const types = ['All Types', 'Lecture Hall', 'Classroom', 'Lab', 'Seminar Room'];
+
+  // Check if the selected date is a weekend
+  const isWeekend = () => {
+    if (!selectedDate) return false;
+    const dateObj = new Date(selectedDate);
+    const dayOfWeek = dateObj.getDay();
+    return dayOfWeek === 0 || dayOfWeek === 6; // Sunday or Saturday
+  };
 
   useEffect(() => {
     if (!initialRooms) {
@@ -58,10 +67,17 @@ export default function AvailableRoomsScreen({ route, navigation }) {
       console.log('=== FETCHROOMS RESPONSE ===');
       console.log('Success:', response.success);
       console.log('Rooms Count:', response.count);
+      console.log('Message:', response.message);
       console.log('First 3 rooms:', response.rooms?.slice(0, 3).map(r => r.roomNumber));
       
       if (response.success) {
         setRooms(response.rooms);
+        // Check if the message indicates weekend
+        if (response.message && response.message.includes('weekend')) {
+          setWeekendMessage(response.message);
+        } else {
+          setWeekendMessage('');
+        }
       }
     } catch (error) {
       console.error('Failed to fetch rooms:', error);
@@ -136,9 +152,27 @@ export default function AvailableRoomsScreen({ route, navigation }) {
             <ActivityIndicator size="large" color="#5B4FED" />
           </View>
         ) : filteredRooms.length === 0 ? (
-          <View style={{ alignItems: 'center', marginTop: 50 }}>
-            <Text style={{ fontSize: 16, color: '#999' }}>No rooms available</Text>
-            <Text style={{ fontSize: 14, color: '#999', marginTop: 8 }}>Try different filters</Text>
+          <View style={{ alignItems: 'center', marginTop: 50, paddingHorizontal: 40 }}>
+            {isWeekend() || weekendMessage ? (
+              <>
+                <Svg width="64" height="64" viewBox="0 0 24 24" fill="none" style={{ marginBottom: 16 }}>
+                  <Circle cx="12" cy="12" r="10" stroke="#F59E0B" strokeWidth="2" fill="none"/>
+                  <Path d="M12 8V12" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round"/>
+                  <Circle cx="12" cy="16" r="1" fill="#F59E0B"/>
+                </Svg>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1F2937', textAlign: 'center', marginBottom: 8 }}>
+                  Campus Closed
+                </Text>
+                <Text style={{ fontSize: 15, color: '#6B7280', textAlign: 'center' }}>
+                  {weekendMessage || 'No rooms available on weekends. Campus is closed on Saturday and Sunday.'}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={{ fontSize: 16, color: '#999' }}>No rooms available</Text>
+                <Text style={{ fontSize: 14, color: '#999', marginTop: 8 }}>Try different filters</Text>
+              </>
+            )}
           </View>
         ) : (
           <View style={styles.roomsList}>

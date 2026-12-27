@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { Calendar } from 'react-native-calendars';
 import { useBookings } from '../BookingContext';
-import { roomAPI, bookingAPI } from '../services/api';
+import { roomAPI, bookingAPI, timetableAPI } from '../services/api';
 
 // Helper function to format date for display
 const formatDateForDisplay = (dateString) => {
@@ -49,17 +49,6 @@ const getDisabledWeekendDates = () => {
   return disabledDates;
 };
 
-
-// Time slot options for picker
-const times = [
-  '8:00 AM – 10:00 AM',
-  '10:00 AM – 12:00 PM',
-  '12:00 PM – 2:00 PM',
-  '2:00 PM – 4:00 PM',
-  '4:00 PM – 6:00 PM',
-  '6:00 PM – 8:00 PM',
-];
-
 // Building block options for picker - A to Q
 const blocks = [
   'All Blocks',
@@ -87,11 +76,13 @@ export default function RoomFinderScreen({ navigation }) {
   const [bookingTab, setBookingTab] = useState('upcoming'); // 'upcoming' or 'past'
   const [selectedDate, setSelectedDate] = useState(getTodayDate()); // Store date as YYYY-MM-DD
   const [date, setDate] = useState(formatDateForDisplay(getTodayDate())); // Display format
-  const [time, setTime] = useState('10:00 AM – 12:00 PM');
+  const [time, setTime] = useState(''); // Will be set after periods load
+  const [times, setTimes] = useState([]); // Dynamic period timings from EduPage
   const [block, setBlock] = useState('All Blocks');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [showBlockPicker, setShowBlockPicker] = useState(false);
+  const [loadingPeriods, setLoadingPeriods] = useState(true);
   
   // Backend integration
   const [upcomingBookings, setUpcomingBookings] = useState([]);
@@ -101,6 +92,53 @@ export default function RoomFinderScreen({ navigation }) {
   const [searching, setSearching] = useState(false);
 
   const { getUpcomingBookings, getPastBookings } = useBookings();
+
+  // Fetch periods from EduPage on mount
+  useEffect(() => {
+    fetchPeriods();
+  }, []);
+
+  const fetchPeriods = async () => {
+    try {
+      setLoadingPeriods(true);
+      const response = await timetableAPI.getPeriods();
+      
+      if (response.success && response.periods && response.periods.length > 0) {
+        const periodTimes = response.periods.map(p => p.displayTime);
+        setTimes(periodTimes);
+        // Set default to Period 2 (usually second period)
+        setTime(periodTimes[1] || periodTimes[0]);
+        console.log(`✅ Loaded ${periodTimes.length} period timings from EduPage`);
+      } else {
+        // Fallback to hardcoded periods if API fails
+        console.warn('⚠️ Using fallback period timings');
+        useFallbackPeriods();
+      }
+    } catch (error) {
+      console.error('Failed to fetch periods:', error);
+      // Fallback to hardcoded periods
+      useFallbackPeriods();
+    } finally {
+      setLoadingPeriods(false);
+    }
+  };
+
+  const useFallbackPeriods = () => {
+    const fallbackTimes = [
+      '08:10 AM – 09:00 AM', // Period 1
+      '09:00 AM – 09:50 AM', // Period 2
+      '09:50 AM – 10:40 AM', // Period 3
+      '10:40 AM – 11:30 AM', // Period 4
+      '11:30 AM – 12:20 PM', // Lunch
+      '12:20 PM – 1:10 PM',  // Period 6
+      '1:10 PM – 2:00 PM',   // Period 7
+      '2:00 PM – 2:50 PM',   // Period 8
+      '2:50 PM – 3:40 PM',   // Period 9
+      '3:40 PM – 4:30 PM',   // Period 10
+    ];
+    setTimes(fallbackTimes);
+    setTime(fallbackTimes[1]); // Default to Period 2
+  };
 
   useEffect(() => {
     if (activeTab === 'bookings') {
@@ -245,12 +283,25 @@ export default function RoomFinderScreen({ navigation }) {
 
             {/* Time Field */}
             <Text style={styles.label}>Time</Text>
-            <TouchableOpacity style={styles.inputContainer} onPress={() => setShowTimePicker(true)}>
-              <Text style={styles.inputText}>{time}</Text>
-              <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <Circle cx="10" cy="10" r="7" stroke="#9CA3AF" strokeWidth="1.5" fill="none"/>
-                <Path d="M10 6V10L13 13" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round"/>
-              </Svg>
+            <TouchableOpacity 
+              style={[styles.inputContainer, loadingPeriods && styles.inputContainerDisabled]} 
+              onPress={() => !loadingPeriods && setShowTimePicker(true)}
+              disabled={loadingPeriods}
+            >
+              {loadingPeriods ? (
+                <>
+                  <ActivityIndicator size="small" color="#9CA3AF" />
+                  <Text style={[styles.inputText, { color: '#9CA3AF', marginLeft: 8 }]}>Loading periods...</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.inputText}>{time}</Text>
+                  <Svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <Circle cx="10" cy="10" r="7" stroke="#9CA3AF" strokeWidth="1.5" fill="none"/>
+                    <Path d="M10 6V10L13 13" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round"/>
+                  </Svg>
+                </>
+              )}
             </TouchableOpacity>
 
             {/* Building / Block Field */}
@@ -264,9 +315,9 @@ export default function RoomFinderScreen({ navigation }) {
 
             {/* Search Button */}
             <TouchableOpacity 
-              style={[styles.searchButton, searching && styles.searchButtonDisabled]} 
+              style={[styles.searchButton, (searching || loadingPeriods) && styles.searchButtonDisabled]} 
               onPress={handleSearch}
-              disabled={searching}
+              disabled={searching || loadingPeriods}
             >
               {searching ? (
                 <ActivityIndicator color="white" />
@@ -591,6 +642,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#E5E7EB',
+  },
+  inputContainerDisabled: {
+    backgroundColor: '#F9FAFB',
+    opacity: 0.7,
   },
   inputText: {
     fontSize: 16,

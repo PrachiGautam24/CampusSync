@@ -10,6 +10,24 @@ exports.getRooms = async (req, res) => {
     
     console.log('getRooms called with:', { block, type, date, time });
     
+    // Check if requested date is a weekend (Saturday or Sunday)
+    if (date) {
+      const requestedDate = new Date(date);
+      const dayOfWeek = requestedDate.getDay(); // 0 = Sunday, 6 = Saturday
+      
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        const dayName = dayOfWeek === 0 ? 'Sunday' : 'Saturday';
+        console.log(`⚠️ Weekend request detected: ${dayName} - Returning no rooms (holiday)`);
+        
+        return res.json({
+          success: true,
+          count: 0,
+          rooms: [],
+          message: `No rooms available on ${dayName}. Campus is closed on weekends.`
+        });
+      }
+    }
+    
     let query = {};
     
     // Filter by block - convert single letter to "Block X" format

@@ -37,4 +37,9 @@ router.get('/available-now', timetableController.getAvailableRoomsNow);
 // @access  Public
 router.get('/sync-status', timetableController.getSyncStatus);
 
+// @route   GET /api/timetable/periods
+// @desc    Get MRU period timings from EduPage
+// @access  Public
+router.get('/periods', timetableController.getPeriods);
+
 module.exports = router;

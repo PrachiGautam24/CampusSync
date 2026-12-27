@@ -1,339 +1,413 @@
 const axios = require('axios');
 
-/**
- * EduPage Integration Service - PUBLIC TIMETABLE
- * Fetches MRU timetable #18 from public EduPage API (no authentication required)
- */
-
 const EDUPAGE_BASE_URL = 'https://mru.edupage.org';
 const TIMETABLE_NUMBER = '18';
+const TIME_ZONE = 'Asia/Kolkata';
 
-// Correct day mapping verified against EduPage structure
 const DAY_MAPPING = {
-  "00001": 0,  // Monday
-  "01000": 1,  // Tuesday
-  "00100": 2,  // Wednesday
-  "00010": 3,  // Thursday
-  "10000": 4   // Friday
+  '00001': 0,
+  '01000': 1,
+  '00100': 2,
+  '00010': 3,
+  '10000': 4
 };
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const DAY_NAMES = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday'
+];
 
-/**
- * Decode day bitmask to day index (0-4)
- * Example: "00100" = 2 (Wednesday), "01000" = 1 (Tuesday)
- */
 function decodeDays(dayBits) {
-  if (!dayBits || dayBits.length !== 5) {
-    return [];
-  }
-  
+  if (typeof dayBits !== 'string') return [];
   const dayIndex = DAY_MAPPING[dayBits];
-  if (dayIndex !== undefined) {
-    return [dayIndex];
-  }
-  
-  return [];
+  return dayIndex === undefined ? [] : [dayIndex];
 }
 
-/**
- * Get EduPage day index from JavaScript Date
- * JavaScript: Sunday=0, Monday=1, ... Saturday=6
- * EduPage: Monday=0, Tuesday=1, ... Friday=4
- */
 function getEduPageDayIndex(date = new Date()) {
-  const day = date.getDay();
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    timeZone: TIME_ZONE
+  }).format(date);
   
-  // Weekend - no classes
-  if (day === 0 || day === 6) {
-    return null;
-  }
-  
-  // Convert: Monday(1) -> 0, Tuesday(2) -> 1, etc.
-  return day - 1;
+  return DAY_NAMES.indexOf(weekday);
 }
 
-/**
- * Helper to extract table rows by table name
- */
+function getCurrentTime() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).format(new Date());
+}
+
 function getTableRows(tables, tableName) {
-  if (!Array.isArray(tables)) {
-    return [];
-  }
+  if (!Array.isArray(tables)) return [];
   
-  const table = tables.find(t => t.id === tableName);
+  const table = tables.find(item => item.id === tableName);
   return table?.data_rows || [];
 }
 
-/**
- * Convert data_rows array to lookup map by ID
- */
 function rowsToMap(rows) {
-  const map = {};
-  if (!Array.isArray(rows)) return map;
+  const result = {};
   
-  rows.forEach(row => {
-    if (row && row.id) {
-      map[row.id] = row;
+  for (const row of rows) {
+    if (row?.id != null) {
+      result[String(row.id)] = row;
     }
-  });
+  }
   
-  return map;
+  return result;
 }
 
-/**
- * Fetch timetable data from EduPage PUBLIC API (no authentication)
- */
 async function fetchTimetableData() {
+  const endpoint =
+    `${EDUPAGE_BASE_URL}/timetable/server/regulartt.js?__func=regularttGetData`;
+  
   try {
-    console.log('📡 Fetching timetable #18 from EduPage...');
+    console.log('Fetching MRU EduPage timetable...');
     
-    const endpoint = `${EDUPAGE_BASE_URL}/timetable/server/regulartt.js?__func=regularttGetData`;
-    
-    const response = await axios.post(endpoint, {
-      __args: [null, TIMETABLE_NUMBER],
-      __gsh: '00000000'
-    }, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
+    const response = await axios.post(
+      endpoint,
+      {
+        __args: [null, TIMETABLE_NUMBER],
+        __gsh: '00000000'
       },
-      timeout: 20000
-    });
-
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        timeout: 20000
+      }
+    );
+    
     const tables = response.data?.r?.dbiAccessorRes?.tables;
     
-    if (!Array.isArray(tables)) {
-      console.error('❌ Invalid EduPage timetable response');
-      throw new Error('Unable to retrieve the official EduPage timetable.');
+    if (!Array.isArray(tables) || tables.length === 0) {
+      throw new Error('Invalid EduPage response structure');
     }
     
-    console.log('✅ Successfully fetched timetable data');
-    return tables;
-
-  } catch (error) {
-    console.error('❌ Error fetching EduPage data:', error.message);
-    throw new Error('Unable to retrieve the official EduPage timetable.');
-  }
-}
-
-/**
- * Transform EduPage tables to app's Room format with actual schedules
- */
-async function transformToAppFormat(tables, targetDate = new Date()) {
-  try {
-    if (!Array.isArray(tables)) {
-      console.log('⚠️ No EduPage tables to transform');
-      return [];
-    }
-
-    // Extract all tables
-    const cardsRows = getTableRows(tables, 'cards');
-    const lessonsRows = getTableRows(tables, 'lessons');
-    const classroomsRows = getTableRows(tables, 'classrooms');
-    const subjectsRows = getTableRows(tables, 'subjects');
-    const teachersRows = getTableRows(tables, 'teachers');
-    const classesRows = getTableRows(tables, 'classes');
-    const periodsRows = getTableRows(tables, 'periods');
+    const requiredTables = [
+      'cards',
+      'lessons',
+      'classrooms',
+      'periods'
+    ];
     
-    // Convert to lookup maps
-    const lessons = rowsToMap(lessonsRows);
-    const classrooms = rowsToMap(classroomsRows);
-    const subjects = rowsToMap(subjectsRows);
-    const teachers = rowsToMap(teachersRows);
-    const classes = rowsToMap(classesRows);
-    const periods = rowsToMap(periodsRows);
-    
-    console.log(`📊 Processing: ${classroomsRows.length} classrooms, ${cardsRows.length} cards`);
-    
-    // Get today's day index
-    const todayDayIndex = getEduPageDayIndex(targetDate);
-    
-    if (todayDayIndex === null) {
-      console.log('⚠️ Weekend - no classes scheduled');
-      // Return all rooms as available
-      return classroomsRows.map(room => ({
-        roomNumber: room.short || room.name,
-        block: extractBlock(room.short || room.name),
-        type: inferRoomType(room.short || room.name),
-        capacity: 60,
-        isAvailable: true,
-        upcomingClasses: []
-      }));
-    }
-    
-    console.log(`📅 Today: ${DAY_NAMES[todayDayIndex]} (day index: ${todayDayIndex})`);
-
-    // Build room schedule map
-    const roomSchedules = {};
-    
-    // Initialize all classrooms
-    classroomsRows.forEach(classroom => {
-      const roomName = classroom.short || classroom.name;
-      roomSchedules[roomName] = {
-        roomNumber: roomName,
-        roomId: classroom.id,
-        block: extractBlock(roomName),
-        type: inferRoomType(roomName),
-        capacity: 60,
-        upcomingClasses: []
-      };
-    });
-    
-    // Process each card to build schedules
-    cardsRows.forEach(card => {
-      // Decode which days this card applies to
-      const cardDays = decodeDays(card.days);
-      
-      // Check if today is included
-      if (!cardDays.includes(todayDayIndex)) {
-        return;
+    for (const name of requiredTables) {
+      if (!tables.some(table => table.id === name)) {
+        throw new Error(`Missing EduPage table: ${name}`);
       }
-      
-      // Get the lesson
-      const lesson = lessons[card.lessonid];
-      if (!lesson) return;
-      
-      // Get classroom IDs from CARD (not lesson)
-      const classroomIds = card.classroomids || [];
-      if (classroomIds.length === 0) return;
-      
-      // Get period info
-      const period = periods[card.period];
-      if (!period) return;
-      
-      // Handle multi-period lessons
-      const duration = card.durationperiods || 1;
-      const startPeriod = parseInt(card.period);
-      const endPeriod = startPeriod + duration - 1;
-      const endPeriodData = periods[String(endPeriod)];
-      
-      // Get subject, teacher, class info
-      const subject = subjects[lesson.subjectid];
-      const teacher = lesson.teacherids && lesson.teacherids[0] ? teachers[lesson.teacherids[0]] : null;
-      const classInfo = lesson.classids && lesson.classids[0] ? classes[lesson.classids[0]] : null;
-      
-      // Add to each classroom
-      classroomIds.forEach(classroomId => {
-        const classroom = classrooms[classroomId];
-        if (!classroom) return;
-        
-        const roomName = classroom.short || classroom.name;
-        
-        if (roomSchedules[roomName]) {
-          roomSchedules[roomName].upcomingClasses.push({
-            subject: subject ? (subject.short || subject.name) : 'Unknown',
-            time: `${period.starttime} - ${endPeriodData ? endPeriodData.endtime : period.endtime}`,
-            teacher: teacher ? (teacher.short || teacher.firstname + ' ' + teacher.lastname) : 'Unknown',
-            className: classInfo ? (classInfo.short || classInfo.name) : 'Unknown',
-            startTime: period.starttime,
-            endTime: endPeriodData ? endPeriodData.endtime : period.endtime,
-            day: DAY_NAMES[todayDayIndex]
-          });
-        }
-      });
-    });
+    }
     
-    // Convert to array and sort classes by time
-    const appRooms = Object.values(roomSchedules).map(room => {
-      room.upcomingClasses.sort((a, b) => {
-        return (a.startTime || '').localeCompare(b.startTime || '');
-      });
-      
-      room.isAvailable = !isCurrentlyBusy(room.upcomingClasses);
-      
-      return room;
-    });
-    
-    console.log(`✅ Transformed ${appRooms.length} rooms with schedules`);
-    console.log(`   - Rooms with classes: ${appRooms.filter(r => r.upcomingClasses.length > 0).length}`);
-    console.log(`   - Available rooms: ${appRooms.filter(r => r.isAvailable).length}`);
-    
-    return appRooms;
-
+    console.log('EduPage timetable fetched successfully');
+    return tables;
+   
   } catch (error) {
-    console.error('❌ Transform error:', error.message);
-    throw new Error('Unable to process timetable data.');
+    console.error(
+      'EduPage fetch failed:',
+      error.response?.status || error.message
+    );
+    
+    throw new Error(
+      'Unable to retrieve the official EduPage timetable.'
+    );
   }
 }
 
-/**
- * Extract block letter from room name (e.g., "HT03" -> "Block H")
- */
+async function getPeriods() {
+  try {
+    const tables = await fetchTimetableData();
+    const periodRows = getTableRows(tables, 'periods');
+    
+    // Sort periods by period number
+    const sortedPeriods = [...periodRows].sort(
+      (a, b) => Number(a.period) - Number(b.period)
+    );
+    
+    // Format periods for frontend consumption
+    const formattedPeriods = sortedPeriods.map(period => ({
+      period: period.period,
+      name: period.name || `Period ${period.period}`,
+      startTime: period.starttime,
+      endTime: period.endtime,
+      // Format for display (e.g., "08:10 AM – 09:00 AM")
+      displayTime: formatPeriodTime(period.starttime, period.endtime)
+    }));
+    
+    console.log(`Retrieved ${formattedPeriods.length} periods from EduPage`);
+    return formattedPeriods;
+    
+  } catch (error) {
+    console.error('Get periods error:', error);
+    throw error;
+  }
+}
+
+function formatPeriodTime(startTime24, endTime24) {
+  // Convert 24-hour format to 12-hour with AM/PM
+  const formatTime = (time24) => {
+    const [hours, minutes] = time24.split(':').map(Number);
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${hours12}:${minutes.toString().padStart(2, '0')} ${period}`;
+  };
+  
+  return `${formatTime(startTime24)} – ${formatTime(endTime24)}`;
+}
+
 function extractBlock(roomName) {
   if (!roomName) return 'Unknown';
-  const firstLetter = roomName.charAt(0).toUpperCase();
-  if (firstLetter >= 'A' && firstLetter <= 'Z') {
-    return `Block ${firstLetter}`;
-  }
-  return 'Unknown';
+  
+  const firstLetter = roomName.trim().charAt(0).toUpperCase();
+  
+  return /^[A-Z]$/.test(firstLetter)
+    ? `Block ${firstLetter}`
+    : 'Unknown';
 }
 
-/**
- * Infer room type from name
- */
-function inferRoomType(roomName) {
+function inferRoomType(roomName = '') {
   const name = roomName.toUpperCase();
   
   if (name.includes('LAB')) return 'Lab';
-  if (name.includes('LH') || name.includes('HALL')) return 'Lecture Hall';
-  if (name.startsWith('K') && /\d/.test(name)) return 'Lab'; // K block = labs
-  if (name.length >= 2 && name.match(/^[A-Z][A-Z]\d/)) {
-    // Pattern like HT03, LF01
-    const secondLetter = name.charAt(1);
-    if (['08', '09', '10'].some(num => name.includes(num))) return 'Lab';
+  if (name.includes('HALL') || name.startsWith('LH')) {
+    return 'Lecture Hall';
   }
   
+  // Avoid guessing room type from arbitrary room-number digits.
   return 'Classroom';
 }
 
-/**
- * Check if room is currently busy
- */
-function isCurrentlyBusy(classes) {
-  const now = new Date();
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+function getPeriodEnd(periodRows, startPeriod, duration) {
+  const orderedPeriods = [...periodRows].sort(
+    (a, b) => Number(a.period) - Number(b.period)
+  );
   
-  return classes.some(cls => {
-    return cls.startTime <= currentTime && currentTime <= cls.endTime;
+  const startIndex = orderedPeriods.findIndex(
+    p => String(p.period) === String(startPeriod)
+  );
+  
+  if (startIndex === -1) return null;
+  
+  const endIndex = Math.min(
+    startIndex + Math.max(1, duration) - 1,
+    orderedPeriods.length - 1
+  );
+  
+  return orderedPeriods[endIndex];
+}
+
+function getPersonName(person) {
+  if (!person) return 'Unknown';
+  
+  return person.short ||
+    person.name ||
+    [person.firstname, person.lastname].filter(Boolean).join(' ') ||
+    'Unknown';
+}
+
+async function transformToAppFormat(
+  tables,
+  targetDate = new Date()
+) {
+  if (!Array.isArray(tables)) {
+    throw new Error('Invalid timetable tables');
+  }
+  
+  const cards = getTableRows(tables, 'cards');
+  const lessonRows = getTableRows(tables, 'lessons');
+  const classroomRows = getTableRows(tables, 'classrooms');
+  const subjectRows = getTableRows(tables, 'subjects');
+  const teacherRows = getTableRows(tables, 'teachers');
+  const classRows = getTableRows(tables, 'classes');
+  const periodRows = getTableRows(tables, 'periods');
+  
+  const lessons = rowsToMap(lessonRows);
+  const classrooms = rowsToMap(classroomRows);
+  const subjects = rowsToMap(subjectRows);
+  const teachers = rowsToMap(teacherRows);
+  const classes = rowsToMap(classRows);
+  const periods = rowsToMap(periodRows);
+  
+  const dayIndex = getEduPageDayIndex(targetDate);
+  
+  const roomSchedules = {};
+  
+  for (const classroom of classroomRows) {
+    const roomName = classroom.short || classroom.name;
+    
+    if (!roomName) continue;
+    
+    roomSchedules[classroom.id] = {
+      roomId: classroom.id,
+      roomNumber: roomName,
+      block: extractBlock(roomName),
+      type: inferRoomType(roomName),
+      capacity: 60,
+      upcomingClasses: [],
+      isAvailable: true
+    };
+  }
+  
+  if (dayIndex === -1) {
+    return Object.values(roomSchedules);
+  }
+  
+  for (const card of cards) {
+    const cardDays = decodeDays(card.days);
+    
+    if (!cardDays.includes(dayIndex)) continue;
+    
+    const lesson = lessons[String(card.lessonid)];
+    if (!lesson) continue;
+    
+    const roomIds = Array.isArray(card.classroomids)
+      ? card.classroomids
+      : [];
+    
+    // No assigned room means we cannot mark a room occupied.
+    if (roomIds.length === 0) continue;
+    
+    const period = periods[String(card.period)];
+    if (!period) continue;
+    
+    // Duration is stored on the lesson, not the card.
+    const duration = Number(lesson.durationperiods || 1);
+    
+    const endPeriod = getPeriodEnd(
+      periodRows,
+      card.period,
+      duration
+    );
+    
+    const subject = subjects[String(lesson.subjectid)];
+    
+    const teacherId = lesson.teacherids?.[0];
+    const teacher = teachers[String(teacherId)];
+    
+    const classId = lesson.classids?.[0];
+    const classInfo = classes[String(classId)];
+    
+    for (const roomId of roomIds) {
+      const room = roomSchedules[String(roomId)];
+      if (!room) continue;
+      
+      const scheduleEntry = {
+        lessonId: card.lessonid,
+        subject: getPersonName(subject),
+        teacher: getPersonName(teacher),
+        className: getPersonName(classInfo),
+        startTime: period.starttime,
+        endTime: endPeriod?.endtime || period.endtime,
+        time: `${period.starttime} - ${
+          endPeriod?.endtime || period.endtime
+        }`,
+        period: card.period,
+        day: DAY_NAMES[dayIndex],
+        
+        // Preserve this for future week-pattern handling.
+        weekPattern: card.weeks ?? null
+      };
+      
+      // Avoid duplicate schedule entries.
+      const duplicate = room.upcomingClasses.some(
+        existing =>
+          existing.lessonId === scheduleEntry.lessonId &&
+          existing.startTime === scheduleEntry.startTime &&
+          existing.day === scheduleEntry.day
+      );
+      
+      if (!duplicate) {
+        room.upcomingClasses.push(scheduleEntry);
+      }
+    }
+  }
+  
+  const result = Object.values(roomSchedules);
+  
+  for (const room of result) {
+    room.upcomingClasses.sort((a, b) =>
+      a.startTime.localeCompare(b.startTime)
+    );
+    
+    room.isAvailable = !isCurrentlyBusy(room.upcomingClasses);
+  }
+  
+  console.log(`Processed ${result.length} EduPage rooms`);
+  console.log(
+    `Rooms with scheduled classes: ${
+      result.filter(r => r.upcomingClasses.length > 0).length
+    }`
+  );
+  
+  return result;
+}
+
+function isCurrentlyBusy(classes = [], date = new Date()) {
+  const currentTime = getCurrentTime();
+  
+  return classes.some(cls =>
+    cls.startTime <= currentTime &&
+    currentTime < cls.endTime
+  );
+}
+
+function getAvailableRooms(
+  rooms,
+  options = {}
+) {
+  const {
+    startTime,
+    endTime,
+    date = new Date()
+  } = options;
+  
+  return rooms.filter(room => {
+    const classes = room.upcomingClasses || [];
+    
+    // Requested future time-slot availability.
+    if (startTime && endTime) {
+      return !classes.some(cls =>
+        cls.startTime < endTime &&
+        cls.endTime > startTime
+      );
+    }
+    
+    // Current availability.
+    return !isCurrentlyBusy(classes, date);
   });
 }
 
-/**
- * Get available rooms
- */
-function getAvailableRooms(rooms) {
-  return rooms.filter(room => !isCurrentlyBusy(room.upcomingClasses || []));
-}
-
-/**
- * Get next available time slot for a room
- */
 function getNextAvailableSlot(room) {
-  const now = new Date();
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const currentTime = getCurrentTime();
   
-  if (!room.upcomingClasses || room.upcomingClasses.length === 0) {
-    return 'Available now';
+  const classes = [...(room.upcomingClasses || [])].sort(
+    (a, b) => a.startTime.localeCompare(b.startTime)
+  );
+  
+  const ongoingClass = classes.find(
+    cls =>
+      cls.startTime <= currentTime &&
+      currentTime < cls.endTime
+  );
+  
+  if (ongoingClass) {
+    return `Available after ${ongoingClass.endTime}`;
   }
   
-  // Find next class that hasn't started
-  const nextClass = room.upcomingClasses.find(cls => cls.startTime > currentTime);
+  const nextClass = classes.find(
+    cls => cls.startTime > currentTime
+  );
   
   if (!nextClass) {
-    return 'Available after today\'s classes';
+    return 'No more scheduled classes today';
   }
   
-  // Find if there's a gap before next class
-  const previousClass = room.upcomingClasses
-    .filter(cls => cls.endTime <= nextClass.startTime)
-    .sort((a, b) => b.endTime.localeCompare(a.endTime))[0];
-  
-  if (previousClass && previousClass.endTime <= currentTime) {
-    return `Available until ${nextClass.startTime}`;
-  }
-  
-  return `Available from ${nextClass.endTime || 'end of class'}`;
+  return `Available now until ${nextClass.startTime}`;
 }
 
 module.exports = {
@@ -341,5 +415,8 @@ module.exports = {
   transformToAppFormat,
   getAvailableRooms,
   getNextAvailableSlot,
-  isCurrentlyBusy
+  isCurrentlyBusy,
+  decodeDays,
+  getEduPageDayIndex,
+  getPeriods
 };

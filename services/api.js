@@ -176,6 +176,7 @@ export const timetableAPI = {
   getRoomTimetable: (roomNumber) => api.get(`/timetable/room/${roomNumber}`),
   getAvailableRoomsNow: () => api.get('/timetable/available-now'),
   getSyncStatus: () => api.get('/timetable/sync-status'),
+  getPeriods: () => api.get('/timetable/periods'),
 };
 
 export default api;

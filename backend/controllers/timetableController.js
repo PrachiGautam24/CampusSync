@@ -340,3 +340,31 @@ function extractFloor(roomNumber) {
 }
 
 module.exports = exports;
+
+/**
+ * Get MRU period timings from EduPage
+ * @route GET /api/timetable/periods
+ * @access Public
+ */
+exports.getPeriods = async (req, res) => {
+  try {
+    console.log('📅 Fetching period timings from EduPage...');
+    
+    const periods = await edupageService.getPeriods();
+    
+    res.json({
+      success: true,
+      count: periods.length,
+      periods,
+      message: 'Period timings fetched from EduPage'
+    });
+
+  } catch (error) {
+    console.error('❌ Get periods error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching period timings',
+      error: error.message
+    });
+  }
+};
