@@ -34,6 +34,10 @@ yarn-error.*
 .env
 .env*.local
 backend/.env
+.env.docker.local
+
+# Docker
+docker-compose.override.yml
 
 # typescript
 *.tsbuildinfo
