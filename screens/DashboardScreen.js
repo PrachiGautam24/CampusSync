@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert, Dimensions, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert, Dimensions, Platform, Linking } from 'react-native';
 import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { bookingAPI, activityAPI, notificationAPI, timetableAPI } from '../services/api';
@@ -83,6 +83,30 @@ export default function DashboardScreen({ route, navigation }) {
     return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
+  const openTimetable = async () => {
+    const timetableUrl = 'https://mru.edupage.org/timetable/';
+    
+    try {
+      const supported = await Linking.canOpenURL(timetableUrl);
+      if (supported) {
+        await Linking.openURL(timetableUrl);
+      } else {
+        if (typeof window !== 'undefined') {
+          window.open(timetableUrl, '_blank');
+        } else {
+          Alert.alert('Error', 'Cannot open timetable link');
+        }
+      }
+    } catch (error) {
+      console.error('Error opening timetable:', error);
+      if (typeof window !== 'undefined') {
+        window.open(timetableUrl, '_blank');
+      } else {
+        Alert.alert('Error', 'Failed to open timetable');
+      }
+    }
+  };
+
   const quickActions = [
     { id: 1, name: 'Find Rooms', icon: 'rooms', color: '#E8E5FF', screen: 'RoomFinder' },
     { id: 2, name: 'Events', icon: 'events', color: '#E8E5FF', screen: 'ActivityLookup' },
@@ -91,7 +115,7 @@ export default function DashboardScreen({ route, navigation }) {
   ];
 
   const renderIcon = (iconType) => {
-    const iconSize = 36; // Bigger icons for desktop
+    const iconSize = isMobile ? 28 : 36; // Responsive icon size
     switch (iconType) {
       case 'rooms':
         return (
@@ -178,10 +202,14 @@ export default function DashboardScreen({ route, navigation }) {
             </View>
           </View>
 
-          {/* Today's Classes Card */}
-          <View style={styles.classesCard}>
+          {/* Check Timetable Card */}
+          <TouchableOpacity 
+            style={styles.classesCard}
+            onPress={openTimetable}
+            activeOpacity={0.8}
+          >
             <View style={styles.classesIconContainer}>
-              <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <Svg width={isMobile ? 24 : 28} height={isMobile ? 24 : 28} viewBox="0 0 28 28" fill="none">
                 <Rect x="4" y="6" width="20" height="18" rx="2" stroke="white" strokeWidth="2" fill="none"/>
                 <Path d="M4 12H24" stroke="white" strokeWidth="2"/>
                 <Path d="M10 4V8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
@@ -189,18 +217,13 @@ export default function DashboardScreen({ route, navigation }) {
               </Svg>
             </View>
             <View style={styles.classesInfo}>
-              <Text style={styles.classesTitle}>Today's Classes</Text>
-              <Text style={styles.classesCount}>
-                {stats.todayClasses} {stats.todayClasses === 1 ? 'class' : 'classes'}
-              </Text>
+              <Text style={styles.classesTitle}>Check Timetable</Text>
+              <Text style={styles.classesCount}>View your class schedule</Text>
             </View>
-            <TouchableOpacity 
-              style={styles.viewTimetableButton}
-              onPress={() => navigation.navigate('TodayClasses')}
-            >
+            <View style={styles.viewTimetableButton}>
               <Text style={styles.viewTimetableText}>View →</Text>
-            </TouchableOpacity>
-          </View>
+            </View>
+          </TouchableOpacity>
 
         {/* Quick Actions */}
         <Text style={styles.sectionTitle}>Quick Actions</Text>
@@ -328,23 +351,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 48,
-    paddingTop: 32,
-    paddingBottom: 32,
+    paddingHorizontal: isMobile ? 20 : 48,
+    paddingTop: isMobile ? 16 : 32,
+    paddingBottom: isMobile ? 16 : 32,
     maxWidth: 1280,
     width: '100%',
     alignSelf: 'center',
     backgroundColor: '#F8F9FA',
   },
   greeting: {
-    fontSize: 28,
+    fontSize: isMobile ? 20 : 28,
     fontWeight: '700',
     color: '#111827',
     fontFamily: 'Inter_700Bold',
     letterSpacing: -0.5,
   },
   subGreeting: {
-    fontSize: 15,
+    fontSize: isMobile ? 13 : 15,
     color: '#6B7280',
     marginTop: 4,
     fontFamily: 'Inter_400Regular',
@@ -355,13 +378,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   notificationButton: {
-    width: 44,
-    height: 44,
+    width: isMobile ? 36 : 44,
+    height: isMobile ? 36 : 44,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
     backgroundColor: 'white',
-    borderRadius: 12,
+    borderRadius: isMobile ? 10 : 12,
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
@@ -386,9 +409,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
   },
   profilePicture: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: isMobile ? 36 : 44,
+    height: isMobile ? 36 : 44,
+    borderRadius: isMobile ? 10 : 12,
     backgroundColor: '#5B4FED',
     justifyContent: 'center',
     alignItems: 'center',
@@ -396,17 +419,17 @@ const styles = StyleSheet.create({
     borderColor: '#E8E5FF',
   },
   profileInitial: {
-    fontSize: 18,
+    fontSize: isMobile ? 16 : 18,
     fontWeight: '700',
     color: 'white',
     fontFamily: 'Inter_700Bold',
   },
   classesCard: {
     backgroundColor: '#93C5FD',
-    borderRadius: 16,
-    padding: 28,
-    marginHorizontal: 48,
-    marginBottom: 32,
+    borderRadius: isMobile ? 12 : 16,
+    padding: isMobile ? 16 : 28,
+    marginHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 20 : 32,
     flexDirection: 'row',
     alignItems: 'center',
     maxWidth: 1280,
@@ -419,50 +442,50 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   classesIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 14,
+    width: isMobile ? 48 : 64,
+    height: isMobile ? 48 : 64,
+    borderRadius: isMobile ? 10 : 14,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 20,
+    marginRight: isMobile ? 12 : 20,
   },
   classesInfo: {
     flex: 1,
   },
   classesTitle: {
-    fontSize: 20,
+    fontSize: isMobile ? 16 : 20,
     fontWeight: '600',
     color: 'white',
     fontFamily: 'Inter_600SemiBold',
     letterSpacing: -0.3,
   },
   classesCount: {
-    fontSize: 15,
+    fontSize: isMobile ? 13 : 15,
     color: 'rgba(255, 255, 255, 0.85)',
     marginTop: 4,
     fontFamily: 'Inter_400Regular',
   },
   viewTimetableButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    paddingVertical: isMobile ? 8 : 10,
+    paddingHorizontal: isMobile ? 14 : 20,
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    borderRadius: 10,
+    borderRadius: isMobile ? 8 : 10,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   viewTimetableText: {
-    fontSize: 14,
+    fontSize: isMobile ? 13 : 14,
     fontWeight: '600',
     color: 'white',
     fontFamily: 'Inter_600SemiBold',
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: isMobile ? 17 : 20,
     fontWeight: '600',
     color: '#111827',
-    paddingHorizontal: 48,
-    marginBottom: 20,
+    paddingHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 12 : 20,
     maxWidth: 1280,
     alignSelf: 'center',
     width: '100%',
@@ -471,9 +494,9 @@ const styles = StyleSheet.create({
   },
   quickActionsGrid: {
     flexDirection: 'row',
-    paddingHorizontal: 48,
-    marginBottom: 40,
-    gap: 20,
+    paddingHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 20 : 40,
+    gap: isMobile ? 12 : 20,
     maxWidth: 1280,
     alignSelf: 'center',
     width: '100%',
@@ -482,7 +505,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: isMobile ? 'transparent' : 'white',
     borderRadius: isMobile ? 0 : 16,
-    padding: isMobile ? 16 : 28,
+    padding: isMobile ? 12 : 28,
     alignItems: 'center',
     borderWidth: isMobile ? 0 : 1,
     borderColor: isMobile ? 'transparent' : '#E5E7EB',
@@ -490,15 +513,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickActionIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 16,
+    width: isMobile ? 56 : 72,
+    height: isMobile ? 56 : 72,
+    borderRadius: isMobile ? 12 : 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: isMobile ? 8 : 14,
   },
   quickActionText: {
-    fontSize: 15,
+    fontSize: isMobile ? 12 : 15,
     fontWeight: '500',
     color: '#111827',
     textAlign: 'center',
@@ -509,8 +532,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 48,
-    marginBottom: 20,
+    paddingHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 12 : 20,
     maxWidth: 1280,
     alignSelf: 'center',
     width: '100%',
@@ -523,10 +546,10 @@ const styles = StyleSheet.create({
   },
   eventCard: {
     backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 48,
-    marginBottom: 28,
+    borderRadius: isMobile ? 12 : 16,
+    padding: isMobile ? 16 : 24,
+    marginHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 20 : 28,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
@@ -536,10 +559,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   eventImagePlaceholder: {
-    width: 88,
-    height: 88,
-    borderRadius: 14,
-    marginRight: 20,
+    width: isMobile ? 64 : 88,
+    height: isMobile ? 64 : 88,
+    borderRadius: isMobile ? 10 : 14,
+    marginRight: isMobile ? 12 : 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -547,7 +570,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eventTitle: {
-    fontSize: 18,
+    fontSize: isMobile ? 15 : 18,
     fontWeight: '600',
     color: '#111827',
     marginBottom: 6,
@@ -555,13 +578,13 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   eventLocation: {
-    fontSize: 14,
+    fontSize: isMobile ? 13 : 14,
     color: '#6B7280',
     marginBottom: 3,
     fontFamily: 'Inter_400Regular',
   },
   eventTime: {
-    fontSize: 14,
+    fontSize: isMobile ? 13 : 14,
     color: '#6B7280',
     fontFamily: 'Inter_400Regular',
   },
@@ -571,10 +594,10 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 40,
-    marginHorizontal: 48,
-    marginBottom: 28,
+    borderRadius: isMobile ? 12 : 16,
+    padding: isMobile ? 24 : 40,
+    marginHorizontal: isMobile ? 20 : 48,
+    marginBottom: isMobile ? 20 : 28,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#E5E7EB',

@@ -388,7 +388,17 @@ export default function RoomFinderScreen({ navigation }) {
               </View>
             ) : (
               (bookingTab === 'upcoming' ? upcomingBookings : pastBookings).map((booking) => (
-                <TouchableOpacity key={booking._id} style={styles.bookingCard}>
+                <TouchableOpacity 
+                  key={booking._id} 
+                  style={styles.bookingCard}
+                  onPress={() => {
+                    // Navigate to room details
+                    navigation.navigate('RoomDetails', { 
+                      roomId: booking.room?._id || booking.room,
+                      room: booking.room 
+                    });
+                  }}
+                >
                   <View style={[styles.bookingIcon, { backgroundColor: '#E0F2FE' }]}>
                     <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                       <Rect x="4" y="6" width="16" height="14" rx="2" stroke="#0EA5E9" strokeWidth="2" fill="none"/>
@@ -401,26 +411,33 @@ export default function RoomFinderScreen({ navigation }) {
                     <Text style={styles.bookingRoom}>
                       {booking.room?.roomNumber || 'Room ' + booking.room}
                     </Text>
-                    <Text style={styles.bookingDetails}>{booking.date} · {booking.timeSlot}</Text>
+                    <Text style={styles.bookingDetails}>
+                      {new Date(booking.date).toLocaleDateString()} · {booking.timeSlot?.start || booking.timeSlot}-{booking.timeSlot?.end || ''}
+                    </Text>
                     <Text style={styles.bookingPurpose}>{booking.purpose}</Text>
                     <View style={[styles.statusBadge, { 
-                      backgroundColor: booking.status === 'Confirmed' ? '#10B98120' : 
-                                     booking.status === 'Cancelled' ? '#EF444420' : '#F59E0B20'
+                      backgroundColor: booking.status === 'confirmed' || booking.status === 'Confirmed' ? '#10B98120' : 
+                                     booking.status === 'cancelled' || booking.status === 'Cancelled' ? '#EF444420' : '#F59E0B20'
                     }]}>
                       <Text style={[styles.statusText, { 
-                        color: booking.status === 'Confirmed' ? '#10B981' : 
-                               booking.status === 'Cancelled' ? '#EF4444' : '#F59E0B'
+                        color: booking.status === 'confirmed' || booking.status === 'Confirmed' ? '#10B981' : 
+                               booking.status === 'cancelled' || booking.status === 'Cancelled' ? '#EF4444' : '#F59E0B'
                       }]}>
-                        {booking.status}
+                        {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
                       </Text>
                     </View>
                   </View>
-                  {bookingTab === 'upcoming' && booking.status === 'Confirmed' && (
-                    <TouchableOpacity onPress={() => handleCancelBooking(booking._id)}>
-                      <Text style={{ color: '#EF4444', fontSize: 12 }}>Cancel</Text>
+                  {bookingTab === 'upcoming' && (booking.status === 'confirmed' || booking.status === 'Confirmed' || booking.status === 'pending') && (
+                    <TouchableOpacity 
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        handleCancelBooking(booking._id);
+                      }}
+                      style={styles.cancelButton}
+                    >
+                      <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>Cancel</Text>
                     </TouchableOpacity>
                   )}
-                  <Text style={styles.bookingArrow}>›</Text>
                 </TouchableOpacity>
               ))
             )}
@@ -778,6 +795,13 @@ const styles = StyleSheet.create({
   bookingArrow: {
     fontSize: 24,
     color: '#D1D5DB',
+  },
+  cancelButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: '#FEE2E2',
+    marginLeft: 8,
   },
   bottomNav: {
     flexDirection: 'row',

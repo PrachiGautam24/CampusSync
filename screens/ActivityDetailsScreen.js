@@ -40,34 +40,63 @@ export default function ActivityDetailsScreen({ route, navigation }) {
       const response = await activityAPI.registerForActivity(activityId);
       
       if (response.success) {
-        Alert.alert('Success', 'You have successfully registered for this activity');
+        if (typeof window !== 'undefined') {
+          window.alert('You have successfully registered for this activity');
+        } else {
+          Alert.alert('Success', 'You have successfully registered for this activity');
+        }
         await fetchActivityDetails(); // Refresh to update registration status
+      } else {
+        throw new Error(response.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Error registering:', error);
-      Alert.alert('Error', error.message || 'Failed to register for activity');
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to register for activity';
+      if (typeof window !== 'undefined') {
+        window.alert(errorMessage);
+      } else {
+        Alert.alert('Error', errorMessage);
+      }
     } finally {
       setRegistering(false);
     }
   };
 
   const formatDate = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', { 
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+    if (!dateStr) return 'Date TBA';
+    
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        return 'Invalid Date';
+      }
+      return date.toLocaleDateString('en-US', { 
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    } catch (error) {
+      return 'Invalid Date';
+    }
   };
 
   const formatTime = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleTimeString('en-US', { 
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    });
+    if (!dateStr) return 'Time TBA';
+    
+    try {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        return 'Invalid Time';
+      }
+      return date.toLocaleTimeString('en-US', { 
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch (error) {
+      return 'Invalid Time';
+    }
   };
 
   if (loading) {

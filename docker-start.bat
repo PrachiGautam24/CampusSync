@@ -13,6 +13,9 @@ if not exist ".env.docker" (
 
 REM Copy .env.docker to .env for docker-compose
 copy /Y .env.docker .env >nul
+copy /Y .env.docker backend\.env >nul
+echo ✓ Environment files configured
+echo.
 
 echo Starting CampusSync with Docker Compose...
 echo.
