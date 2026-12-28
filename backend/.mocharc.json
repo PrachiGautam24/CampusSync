@@ -1,0 +1,12 @@
+{
+  "require": ["test/setup.js"],
+  "spec": ["test/**/*.test.js"],
+  "recursive": true,
+  "timeout": 10000,
+  "exit": true,
+  "color": true,
+  "reporter": "spec",
+  "slow": 2000,
+  "ui": "bdd",
+  "bail": false
+}
