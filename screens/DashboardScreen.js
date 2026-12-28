@@ -1,8 +1,11 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert, Dimensions, Platform } from 'react-native';
 import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { bookingAPI, activityAPI, notificationAPI, timetableAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+
+const { width } = Dimensions.get('window');
+const isMobile = width < 768; // Mobile if screen width is less than 768px
 
 export default function DashboardScreen({ route, navigation }) {
   const { user } = useAuth();
@@ -477,15 +480,14 @@ const styles = StyleSheet.create({
   },
   quickActionCard: {
     flex: 1,
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 28,
+    backgroundColor: isMobile ? 'transparent' : 'white',
+    borderRadius: isMobile ? 0 : 16,
+    padding: isMobile ? 16 : 28,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    minHeight: 160,
+    borderWidth: isMobile ? 0 : 1,
+    borderColor: isMobile ? 'transparent' : '#E5E7EB',
+    minHeight: isMobile ? 'auto' : 160,
     justifyContent: 'center',
-    transition: 'all 0.2s ease',
   },
   quickActionIcon: {
     width: 72,
