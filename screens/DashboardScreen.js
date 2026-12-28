@@ -193,7 +193,7 @@ export default function DashboardScreen({ route, navigation }) {
             </View>
             <TouchableOpacity 
               style={styles.viewTimetableButton}
-              onPress={() => navigation.navigate('RoomFinder')}
+              onPress={() => navigation.navigate('TodayClasses')}
             >
               <Text style={styles.viewTimetableText}>View →</Text>
             </TouchableOpacity>

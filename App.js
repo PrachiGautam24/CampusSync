@@ -10,6 +10,7 @@ import SignupScreen from './screens/SignupScreen';
 import VerifyEmailScreen from './screens/VerifyEmailScreen';
 import DashboardScreen from './screens/DashboardScreen';
 import TeacherDashboardScreen from './screens/TeacherDashboardScreen';
+import TodayClassesScreen from './screens/TodayClassesScreen';
 import RoomFinderScreen from './screens/RoomFinderScreen';
 import AvailableRoomsScreen from './screens/AvailableRoomsScreen';
 import RoomDetailsScreen from './screens/RoomDetailsScreen';
@@ -48,6 +49,7 @@ function AppNavigator() {
           <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
           <Stack.Screen name="Dashboard" component={DashboardScreen} />
           <Stack.Screen name="TeacherDashboard" component={TeacherDashboardScreen} />
+          <Stack.Screen name="TodayClasses" component={TodayClassesScreen} />
           <Stack.Screen name="RoomFinder" component={RoomFinderScreen} />
           <Stack.Screen name="AvailableRooms" component={AvailableRoomsScreen} />
           <Stack.Screen name="RoomDetails" component={RoomDetailsScreen} />
