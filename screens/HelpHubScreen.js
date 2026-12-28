@@ -1,46 +1,107 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { taskAPI } from '../services/api';
 
 export default function HelpHubScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('all'); // 'all' or 'my'
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const categories = ['All', 'Academic', 'Technical', 'Admin'];
+  const categories = ['All', 'Academic', 'Technical', 'Admin', 'Other'];
 
-  const tasks = [
-    {
-      id: 1,
-      title: 'Debugging Assistance',
-      department: 'CSE Dept',
-      priority: 'High Priority',
-      time: '2h ago',
-      status: 'Open',
-      category: 'Technical',
-    },
-    {
-      id: 2,
-      title: 'Notes Sharing',
-      department: 'ECE Dept',
-      priority: 'Medium',
-      time: '5h ago',
-      status: 'Open',
-      category: 'Academic',
-    },
-    {
-      id: 3,
-      title: 'Project Guidance',
-      department: 'AI & ML',
-      priority: 'Medium',
-      time: '1d ago',
-      status: 'Open',
-      category: 'Academic',
-    },
-  ];
+  useEffect(() => {
+    fetchTasks();
+  }, [activeTab, selectedCategory]);
 
-  const filteredTasks = tasks.filter(task => 
-    selectedCategory === 'All' || task.category === selectedCategory
-  );
+  const fetchTasks = async () => {
+    try {
+      setLoading(true);
+      
+      // Build query parameters
+      const params = {};
+      if (selectedCategory !== 'All') {
+        params.category = selectedCategory;
+      }
+      
+      const response = await taskAPI.getTasks(params);
+      
+      if (response.success) {
+        setTasks(response.tasks || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch tasks:', error);
+      Alert.alert('Error', 'Failed to load tasks. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchTasks();
+    setRefreshing(false);
+  };
+
+  const handleAcceptTask = async (taskId) => {
+    try {
+      const response = await taskAPI.acceptTask(taskId);
+      if (response.success) {
+        Alert.alert('Success', 'Task accepted successfully!');
+        fetchTasks(); // Refresh list
+      }
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to accept task');
+    }
+  };
+
+  const getPriorityColor = (priority) => {
+    switch (priority?.toLowerCase()) {
+      case 'high':
+        return { bg: '#FEE2E2', text: '#DC2626' };
+      case 'medium':
+        return { bg: '#FEF3C7', text: '#D97706' };
+      case 'low':
+        return { bg: '#D1FAE5', text: '#059669' };
+      default:
+        return { bg: '#F3F4F6', text: '#6B7280' };
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'open':
+        return { bg: '#DBEAFE', text: '#2563EB' };
+      case 'in progress':
+      case 'in_progress':
+        return { bg: '#FEF3C7', text: '#D97706' };
+      case 'completed':
+        return { bg: '#D1FAE5', text: '#059669' };
+      case 'cancelled':
+        return { bg: '#F3F4F6', text: '#6B7280' };
+      default:
+        return { bg: '#F3F4F6', text: '#6B7280' };
+    }
+  };
+
+  const getTimeAgo = (date) => {
+    if (!date) return 'Recently';
+    
+    const now = new Date();
+    const taskDate = new Date(date);
+    const diffMs = now - taskDate;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return `${diffDays}d ago`;
+  };
+
+  const filteredTasks = tasks;
 
   return (
     <View style={styles.container}>
@@ -55,7 +116,13 @@ export default function HelpHubScreen({ navigation }) {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.content}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5B4FED']} />
+        }
+      >
         {/* Tabs */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
@@ -103,31 +170,77 @@ export default function HelpHubScreen({ navigation }) {
         </ScrollView>
 
         {/* Tasks List */}
-        <View style={styles.tasksList}>
-          {filteredTasks.map((task) => (
-            <TouchableOpacity
-              key={task.id}
-              style={styles.taskCard}
-              onPress={() => navigation.navigate('TaskDetails', { taskId: task.id })}
-            >
-              <View style={styles.taskIconContainer}>
-                <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                  <Rect x="4" y="4" width="20" height="20" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
-                  <Path d="M10 14L13 17L18 12" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </Svg>
-              </View>
-              <View style={styles.taskInfo}>
-                <Text style={styles.taskTitle}>{task.title}</Text>
-                <Text style={styles.taskDetails}>
-                  {task.department} · {task.priority} · {task.time}
-                </Text>
-              </View>
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusText}>{task.status}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#5B4FED" />
+            <Text style={styles.loadingText}>Loading tasks...</Text>
+          </View>
+        ) : filteredTasks.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Svg width="80" height="80" viewBox="0 0 80 80" fill="none" style={{ marginBottom: 16 }}>
+              <Circle cx="40" cy="40" r="38" stroke="#E5E7EB" strokeWidth="4" fill="none"/>
+              <Path d="M40 25V40L50 50" stroke="#9CA3AF" strokeWidth="4" strokeLinecap="round"/>
+            </Svg>
+            <Text style={styles.emptyTitle}>No Tasks Available</Text>
+            <Text style={styles.emptyText}>
+              {selectedCategory !== 'All' 
+                ? `No ${selectedCategory.toLowerCase()} tasks found.`
+                : 'Be the first to post a task!'}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.tasksList}>
+            {filteredTasks.map((task) => {
+              const priorityColors = getPriorityColor(task.priority);
+              const statusColors = getStatusColor(task.status);
+              
+              return (
+                <TouchableOpacity
+                  key={task._id}
+                  style={styles.taskCard}
+                  onPress={() => navigation.navigate('TaskDetails', { taskId: task._id })}
+                >
+                  <View style={[styles.taskIconContainer, { backgroundColor: '#F3E8FF' }]}>
+                    <Svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                      <Rect x="4" y="4" width="20" height="20" rx="2" stroke="#5B4FED" strokeWidth="2" fill="none"/>
+                      <Path d="M10 14L13 17L18 12" stroke="#5B4FED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </Svg>
+                  </View>
+                  <View style={styles.taskInfo}>
+                    <Text style={styles.taskTitle}>{task.title}</Text>
+                    <Text style={styles.taskDescription} numberOfLines={1}>
+                      {task.description}
+                    </Text>
+                    <View style={styles.taskMetaRow}>
+                      <Text style={styles.taskDetails}>
+                        {task.postedBy?.name || 'Unknown'} · {getTimeAgo(task.createdAt)}
+                      </Text>
+                    </View>
+                    <View style={styles.taskBadgesRow}>
+                      {task.priority && (
+                        <View style={[styles.priorityBadge, { backgroundColor: priorityColors.bg }]}>
+                          <Text style={[styles.priorityText, { color: priorityColors.text }]}>
+                            {task.priority}
+                          </Text>
+                        </View>
+                      )}
+                      {task.category && (
+                        <View style={styles.categoryBadge}>
+                          <Text style={styles.categoryBadgeText}>{task.category}</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
+                    <Text style={[styles.statusText, { color: statusColors.text }]}>
+                      {task.status || 'Open'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       {/* Post a Task Button */}
@@ -310,10 +423,45 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     fontFamily: 'Inter_600SemiBold',
   },
+  taskDescription: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 6,
+    fontFamily: 'Inter_400Regular',
+  },
+  taskMetaRow: {
+    marginBottom: 8,
+  },
   taskDetails: {
     fontSize: 13,
     color: '#9CA3AF',
     fontFamily: 'Inter_400Regular',
+  },
+  taskBadgesRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  priorityBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  priorityText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  categoryBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#F3F4F6',
+  },
+  categoryBadgeText: {
+    fontSize: 12,
+    color: '#6B7280',
+    fontFamily: 'Inter_500Medium',
   },
   statusBadge: {
     paddingHorizontal: 12,
@@ -325,6 +473,37 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#059669',
     fontFamily: 'Inter_600SemiBold',
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 100,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#6B7280',
+    fontFamily: 'Inter_500Medium',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 80,
+    paddingHorizontal: 40,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    marginBottom: 8,
+    fontFamily: 'Inter_700Bold',
+  },
+  emptyText: {
+    fontSize: 15,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 22,
+    fontFamily: 'Inter_400Regular',
   },
   postButtonContainer: {
     position: 'absolute',

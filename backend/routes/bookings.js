@@ -8,6 +8,16 @@ const { protect } = require('../middleware/auth');
 // All booking routes require authentication
 router.use(protect);
 
+// @route   GET /api/bookings/upcoming/all
+// @desc    Get all upcoming bookings
+// @access  Private
+router.get('/upcoming/all', bookingController.getUpcomingBookings);
+
+// @route   GET /api/bookings/past/all
+// @desc    Get all past bookings
+// @access  Private
+router.get('/past/all', bookingController.getPastBookings);
+
 // @route   GET /api/bookings
 // @desc    Get user's bookings
 // @access  Private
@@ -57,15 +67,5 @@ router.put('/:id', bookingController.updateBooking);
 // @desc    Cancel booking
 // @access  Private
 router.delete('/:id', bookingController.cancelBooking);
-
-// @route   GET /api/bookings/upcoming/all
-// @desc    Get all upcoming bookings
-// @access  Private
-router.get('/upcoming/all', bookingController.getUpcomingBookings);
-
-// @route   GET /api/bookings/past/all
-// @desc    Get all past bookings
-// @access  Private
-router.get('/past/all', bookingController.getPastBookings);
 
 module.exports = router;

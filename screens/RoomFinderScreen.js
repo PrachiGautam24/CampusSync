@@ -215,20 +215,38 @@ export default function RoomFinderScreen({ navigation }) {
 
   const handleCancelBooking = async (bookingId) => {
     Alert.alert(
-      'Cancel Booking',
-      'Are you sure you want to cancel this booking?',
+      'Cancel Booking?',
+      'Are you sure you want to cancel this booking? This action cannot be undone.',
       [
-        { text: 'No', style: 'cancel' },
+        { 
+          text: 'No, Keep it', 
+          style: 'cancel' 
+        },
         {
           text: 'Yes, Cancel',
           style: 'destructive',
           onPress: async () => {
             try {
-              await bookingAPI.cancelBooking(bookingId);
-              Alert.alert('Success', 'Booking cancelled successfully');
-              fetchBookings(); // Refresh list
+              console.log('Cancelling booking:', bookingId);
+              const response = await bookingAPI.cancelBooking(bookingId);
+              console.log('Cancel response:', response);
+              
+              if (response.success) {
+                Alert.alert(
+                  '✓ Booking Cancelled',
+                  'Your booking has been successfully cancelled.',
+                  [{ text: 'OK' }]
+                );
+                await fetchBookings(); // Refresh list
+              } else {
+                Alert.alert('Error', response.message || 'Failed to cancel booking');
+              }
             } catch (error) {
-              Alert.alert('Error', error.message || 'Failed to cancel booking');
+              console.error('Cancel booking error:', error);
+              Alert.alert(
+                'Error',
+                error.message || 'Failed to cancel booking. Please try again.'
+              );
             }
           }
         }
