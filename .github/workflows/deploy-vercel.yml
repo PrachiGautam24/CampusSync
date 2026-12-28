@@ -1,16 +1,15 @@
-name: Deploy to Vercel
+name: Vercel Production Deployment
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
-  deploy:
-    name: Deploy to Vercel
+  test:
+    name: Run Tests
     runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: https://campussync-sage.vercel.app
 
     steps:
       - name: 📥 Checkout code
@@ -20,23 +19,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
 
-      - name: 🧪 Run tests before deploy
+      - name: 📦 Install dependencies
         working-directory: ./backend
-        run: |
-          npm ci
-          npm test
+        run: npm ci
 
-      - name: 🚀 Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: '--prod'
-          working-directory: ./
+      - name: 🧪 Run tests
+        working-directory: ./backend
+        run: npm test
 
-      - name: ✅ Deployment Complete
-        run: |
-          echo "🎉 Deployed to Vercel successfully!"
-          echo "🌐 URL: https://campussync-sage.vercel.app"
+      - name: ✅ Tests Complete
+        run: echo "✅ All tests passed! Vercel will deploy automatically via GitHub integration."
