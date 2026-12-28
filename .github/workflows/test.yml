@@ -37,8 +37,10 @@ jobs:
       - name: 📊 Generate coverage report
         working-directory: ./backend
         run: npm run test:coverage
+        continue-on-error: false
 
-      - name: ☂️ Upload coverage to Codecov
+      - name: ☂️ Upload coverage to Codecov (optional)
+        if: matrix.node-version == '18.x'
         uses: codecov/codecov-action@v3
         with:
           directory: ./backend/coverage

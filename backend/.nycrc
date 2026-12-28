@@ -1,0 +1,27 @@
+{
+  "all": true,
+  "include": [
+    "models/**/*.js"
+  ],
+  "exclude": [
+    "test/**",
+    "node_modules/**",
+    "coverage/**",
+    "config/**",
+    "*.test.js",
+    "seeders/**",
+    "test-*.js"
+  ],
+  "reporter": [
+    "text",
+    "html",
+    "lcov"
+  ],
+  "check-coverage": true,
+  "lines": 30,
+  "functions": 30,
+  "branches": 5,
+  "statements": 25,
+  "per-file": false,
+  "report-dir": "./coverage"
+}

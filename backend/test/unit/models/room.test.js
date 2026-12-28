@@ -45,6 +45,9 @@ describe('Room Model - Unit Tests', () => {
     });
 
     it('should fail with duplicate roomNumber', async () => {
+      // Ensure unique index is created
+      await Room.init();
+      
       await Room.create(validRoom);
       
       try {
