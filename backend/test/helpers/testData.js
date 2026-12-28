@@ -10,21 +10,20 @@ const validUser = {
   name: 'Test User',
   email: 'testuser@example.com',
   password: 'Test@123456',
-  studentId: 'STU001',
-  course: 'Computer Science',
-  year: 3,
-  phoneNumber: '+1234567890'
+  department: 'FSD 5',
+  year: 'FSD 5',
+  phone: '+1234567890',
+  role: 'student'
 };
 
 const adminUser = {
   name: 'Admin User',
   email: 'admin@example.com',
   password: 'Admin@123456',
-  studentId: 'ADM001',
   role: 'admin',
-  course: 'Administration',
-  year: 4,
-  phoneNumber: '+1234567891'
+  department: 'Administration',
+  year: 'Admin',
+  phone: '+1234567891'
 };
 
 const invalidUsers = [
@@ -32,68 +31,61 @@ const invalidUsers = [
     name: 'Invalid Email',
     email: 'invalid-email',
     password: 'Test@123456',
-    studentId: 'STU002',
-    course: 'CS',
-    year: 1
+    department: 'CS',
+    year: 'CS 1'
   },
   {
     name: 'Weak Password',
     email: 'weakpass@example.com',
     password: '123',
-    studentId: 'STU003',
-    course: 'CS',
-    year: 1
+    department: 'CS',
+    year: 'CS 1'
   },
   {
     name: 'Missing Required',
-    email: 'missing@example.com',
+    email: 'missing@example.com'
     // Missing password
-    studentId: 'STU004'
   }
 ];
 
 // Sample Room Data
 const validRoom = {
   roomNumber: 'TEST-101',
-  name: 'Test Lab 101',
-  block: 'T',
-  floor: 1,
+  block: 'Lab Building',
+  floor: '1',
   type: 'Lab',
   capacity: 30,
-  facilities: ['Projector', 'Whiteboard', 'AC'],
-  status: 'Available'
+  amenities: ['Projector', 'Whiteboard', 'AC'],
+  isAvailable: true
 };
 
 const rooms = [
   {
     roomNumber: 'A-101',
-    name: 'Lecture Hall A101',
-    block: 'A',
-    floor: 1,
+    block: 'Block A',
+    floor: '1',
     type: 'Lecture Hall',
     capacity: 100,
-    facilities: ['Projector', 'Smart Board', 'AC', 'Mic System'],
-    status: 'Available'
+    amenities: ['Projector', 'Smart Board', 'AC', 'Mic System'],
+    isAvailable: true
   },
   {
     roomNumber: 'B-201',
-    name: 'Computer Lab B201',
-    block: 'B',
-    floor: 2,
+    block: 'Block B',
+    floor: '2',
     type: 'Lab',
     capacity: 40,
-    facilities: ['Computers', 'Projector', 'AC'],
-    status: 'Available'
+    amenities: ['Computers', 'Projector', 'AC'],
+    isAvailable: true
   },
   {
     roomNumber: 'C-301',
-    name: 'Tutorial Room C301',
-    block: 'C',
-    floor: 3,
-    type: 'Tutorial',
+    block: 'Block C',
+    floor: '3',
+    type: 'Classroom',
     capacity: 25,
-    facilities: ['Whiteboard', 'AC'],
-    status: 'Occupied'
+    amenities: ['Whiteboard', 'AC'],
+    isAvailable: false
   }
 ];
 

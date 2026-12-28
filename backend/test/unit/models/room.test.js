@@ -27,21 +27,20 @@ describe('Room Model - Unit Tests', () => {
 
       expect(savedRoom._id).to.exist;
       expect(savedRoom.roomNumber).to.equal(validRoom.roomNumber);
-      expect(savedRoom.name).to.equal(validRoom.name);
       expect(savedRoom.block).to.equal(validRoom.block);
       expect(savedRoom.type).to.equal(validRoom.type);
-      expect(savedRoom.status).to.equal('Available');
+      expect(savedRoom.isAvailable).to.equal(true);
     });
 
     it('should fail without required fields', async () => {
-      const room = new Room({ name: 'Test Room' });
+      const room = new Room({ roomNumber: 'TEST-01' });
       
       try {
         await room.save();
         expect.fail('Should have thrown validation error');
       } catch (error) {
         expect(error.name).to.equal('ValidationError');
-        expect(error.errors).to.have.any.keys('roomNumber', 'block');
+        expect(error.errors).to.have.any.keys('block', 'type', 'capacity', 'floor');
       }
     });
 
@@ -56,17 +55,17 @@ describe('Room Model - Unit Tests', () => {
       }
     });
 
-    it('should create room with default status Available', async () => {
+    it('should create room with default isAvailable true', async () => {
       const room = new Room({
         roomNumber: 'D-101',
-        name: 'Room D101',
-        block: 'D',
-        floor: 1,
-        type: 'Lecture Hall'
+        block: 'Block D',
+        floor: '1',
+        type: 'Lecture Hall',
+        capacity: 100
       });
       const savedRoom = await room.save();
 
-      expect(savedRoom.status).to.equal('Available');
+      expect(savedRoom.isAvailable).to.equal(true);
     });
 
     it('should validate room type enum', async () => {
@@ -85,11 +84,13 @@ describe('Room Model - Unit Tests', () => {
       }
     });
 
-    it('should validate status enum', async () => {
+    it('should validate block enum', async () => {
       const room = new Room({
-        ...validRoom,
         roomNumber: 'F-101',
-        status: 'Invalid Status'
+        block: 'Invalid Block',
+        floor: '1',
+        type: 'Lab',
+        capacity: 30
       });
       
       try {
@@ -97,16 +98,16 @@ describe('Room Model - Unit Tests', () => {
         expect.fail('Should have thrown validation error');
       } catch (error) {
         expect(error.name).to.equal('ValidationError');
-        expect(error.errors.status).to.exist;
+        expect(error.errors.block).to.exist;
       }
     });
 
-    it('should store facilities array correctly', async () => {
+    it('should store amenities array correctly', async () => {
       const room = await Room.create(validRoom);
       
-      expect(room.facilities).to.be.an('array');
-      expect(room.facilities).to.have.lengthOf(validRoom.facilities.length);
-      expect(room.facilities).to.include.members(validRoom.facilities);
+      expect(room.amenities).to.be.an('array');
+      expect(room.amenities).to.have.lengthOf(validRoom.amenities.length);
+      expect(room.amenities).to.include.members(validRoom.amenities);
     });
 
     it('should store capacity as number', async () => {
@@ -130,10 +131,10 @@ describe('Room Model - Unit Tests', () => {
     });
 
     it('should find rooms by block', async () => {
-      const blockRooms = await Room.find({ block: 'A' });
+      const blockRooms = await Room.find({ block: 'Block A' });
       
       expect(blockRooms).to.have.lengthOf(1);
-      expect(blockRooms[0].block).to.equal('A');
+      expect(blockRooms[0].block).to.equal('Block A');
     });
 
     it('should find rooms by type', async () => {
@@ -145,12 +146,12 @@ describe('Room Model - Unit Tests', () => {
       });
     });
 
-    it('should find rooms by status', async () => {
-      const available = await Room.find({ status: 'Available' });
+    it('should find available rooms', async () => {
+      const available = await Room.find({ isAvailable: true });
       
       expect(available.length).to.be.greaterThan(0);
       available.forEach(room => {
-        expect(room.status).to.equal('Available');
+        expect(room.isAvailable).to.equal(true);
       });
     });
 
@@ -163,19 +164,11 @@ describe('Room Model - Unit Tests', () => {
     });
 
     it('should find rooms by floor', async () => {
-      const firstFloor = await Room.find({ floor: 1 });
+      const firstFloor = await Room.find({ floor: '1' });
       
       firstFloor.forEach(room => {
-        expect(room.floor).to.equal(1);
+        expect(room.floor).to.equal('1');
       });
-    });
-
-    it('should search rooms by name (case-insensitive)', async () => {
-      const rooms = await Room.find({ 
-        name: { $regex: 'lab', $options: 'i' } 
-      });
-      
-      expect(rooms.length).to.be.greaterThan(0);
     });
   });
 
@@ -186,20 +179,20 @@ describe('Room Model - Unit Tests', () => {
       room = await Room.create(validRoom);
     });
 
-    it('should update room status', async () => {
-      room.status = 'Occupied';
+    it('should update room availability', async () => {
+      room.isAvailable = false;
       await room.save();
 
       const updatedRoom = await Room.findById(room._id);
-      expect(updatedRoom.status).to.equal('Occupied');
+      expect(updatedRoom.isAvailable).to.equal(false);
     });
 
-    it('should update room facilities', async () => {
-      room.facilities.push('Smart Board');
+    it('should update room amenities', async () => {
+      room.amenities.push('Smart Board');
       await room.save();
 
       const updatedRoom = await Room.findById(room._id);
-      expect(updatedRoom.facilities).to.include('Smart Board');
+      expect(updatedRoom.amenities).to.include('Smart Board');
     });
 
     it('should update room capacity', async () => {
@@ -213,10 +206,10 @@ describe('Room Model - Unit Tests', () => {
     it('should not allow duplicate roomNumber on update', async () => {
       const room2 = await Room.create({
         roomNumber: 'Z-999',
-        name: 'Room Z999',
-        block: 'Z',
-        floor: 9,
-        type: 'Lab'
+        block: 'Block A',
+        floor: '9',
+        type: 'Lab',
+        capacity: 30
       });
 
       room2.roomNumber = room.roomNumber;
@@ -247,15 +240,15 @@ describe('Room Model - Unit Tests', () => {
 
     it('should filter rooms with multiple conditions', async () => {
       const filtered = await Room.find({
-        block: 'B',
+        block: 'Block B',
         type: 'Lab',
-        status: 'Available'
+        isAvailable: true
       });
       
       filtered.forEach(room => {
-        expect(room.block).to.equal('B');
+        expect(room.block).to.equal('Block B');
         expect(room.type).to.equal('Lab');
-        expect(room.status).to.equal('Available');
+        expect(room.isAvailable).to.equal(true);
       });
     });
 
@@ -281,13 +274,13 @@ describe('Room Model - Unit Tests', () => {
       expect(count).to.equal(rooms.length);
     });
 
-    it('should find rooms with specific facility', async () => {
+    it('should find rooms with specific amenity', async () => {
       const withProjector = await Room.find({ 
-        facilities: { $in: ['Projector'] } 
+        amenities: { $in: ['Projector'] } 
       });
       
       withProjector.forEach(room => {
-        expect(room.facilities).to.include('Projector');
+        expect(room.amenities).to.include('Projector');
       });
     });
   });

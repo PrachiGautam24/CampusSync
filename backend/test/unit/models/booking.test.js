@@ -220,12 +220,12 @@ describe('Booking Model - Unit Tests', () => {
 
     it('should update booking status', async () => {
       booking.status = 'Cancelled';
-      booking.cancellationReason = 'No longer needed';
+      booking.cancelReason = 'No longer needed'; // ✅ Fixed: cancelReason not cancellationReason
       await booking.save();
 
       const updatedBooking = await Booking.findById(booking._id);
       expect(updatedBooking.status).to.equal('Cancelled');
-      expect(updatedBooking.cancellationReason).to.equal('No longer needed');
+      expect(updatedBooking.cancelReason).to.equal('No longer needed'); // ✅ Fixed
     });
 
     it('should update booking purpose', async () => {

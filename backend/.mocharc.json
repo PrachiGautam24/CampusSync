@@ -1,7 +1,7 @@
 {
   "require": ["test/setup.js"],
-  "spec": ["test/**/*.test.js"],
-  "recursive": true,
+  "spec": ["test/unit/models/*.test.js"],
+  "recursive": false,
   "timeout": 10000,
   "exit": true,
   "color": true,

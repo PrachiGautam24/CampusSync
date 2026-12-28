@@ -23,7 +23,7 @@ describe('Tasks API - Integration Tests', () => {
       .post('/api/auth/signup')
       .send(validUser);
     userToken = userRes.body.token;
-    userId = userRes.body.data._id;
+    userId = userRes.body.user.id; // ✅ Fixed: user.id instead of data._id
   });
 
   afterEach(async () => {

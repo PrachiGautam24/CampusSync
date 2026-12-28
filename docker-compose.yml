@@ -1,6 +1,24 @@
 version: '3.8'
 
 services:
+  # Redis Cache Service
+  redis:
+    image: redis:7-alpine
+    container_name: campussync-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - campussync-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
   # Backend Service
   backend:
     build:
@@ -17,6 +35,7 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - JWT_EXPIRE=${JWT_EXPIRE:-7d}
       - FRONTEND_URL=http://localhost:8081
+      - REDIS_URL=redis://redis:6379
     networks:
       - campussync-network
     healthcheck:
@@ -28,6 +47,9 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
+    depends_on:
+      redis:
+        condition: service_healthy
 
   # Frontend Service (Expo Web)
   frontend:
@@ -58,4 +80,7 @@ networks:
   campussync-network:
     driver: bridge
 
-# Note: MongoDB is hosted on Atlas (cloud), so no local MongoDB container needed
+volumes:
+  redis-data:
+    driver: local
+

@@ -1,0 +1,1025 @@
+﻿
+> campussync-backend@1.0.0 test
+> mocha test/**/*.test.js --timeout 10000 --exit
+
+≡ƒº¬ Test mode: Skipping MongoDB connection
+
+[0m[0m
+[0m  E2E - Complete Booking Flow[0m
+node.exe : (node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+At C:\Users\prach\AppData\Roaming\npm\npm.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/npm/bin/npm-cli.js" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:20620) [M...t major version:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+2026-12-28T04:09:30.682Z - POST /api/auth/signup
+Verification code for testuser@example.com: 297056
+  [31m  1) should complete full booking lifecycle[0m
+2026-12-28T04:09:30.987Z - POST /api/auth/signup
+Verification code for testuser@example.com: 296899
+2026-12-28T04:09:31.150Z - GET /api/rooms
+getRooms called with: {
+  block: undefined,
+  type: undefined,
+  date: '2027-01-02',
+  time: '09:00 AM ΓÇô 10:00 AM'
+}
+ΓÜá∩╕Å Weekend request detected: Saturday - Returning no rooms (holiday)
+2026-12-28T04:09:31.168Z - POST /api/bookings
+  [31m  2) should handle weekend booking restriction[0m
+2026-12-28T04:09:31.252Z - POST /api/auth/signup
+Verification code for testuser@example.com: 551191
+2026-12-28T04:09:31.400Z - POST /api/auth/signup
+Verification code for user2@example.com: 213961
+2026-12-28T04:09:31.548Z - POST /api/bookings
+2026-12-28T04:09:31.551Z - POST /api/bookings
+  [31m  3) should handle concurrent booking attempts[0m
+2026-12-28T04:09:31.606Z - POST /api/auth/signup
+Verification code for testuser@example.com: 956940
+2026-12-28T04:09:31.739Z - POST /api/bookings
+2026-12-28T04:09:31.766Z - POST /api/bookings
+2026-12-28T04:09:31.790Z - GET /api/bookings/upcoming/all
+  [32m  ΓêÜ[0m[90m should handle multiple bookings for same user[0m
+Γ£à Closed test database connection
+
+[0m  Authentication API - Integration Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    POST /api/auth/signup[0m
+2026-12-28T04:09:33.143Z - POST /api/auth/signup
+Verification code for testuser@example.com: 125206
+    [32m  ΓêÜ[0m[90m should register a new user successfully[0m
+2026-12-28T04:09:33.339Z - POST /api/auth/signup
+    [32m  ΓêÜ[0m[90m should fail with invalid email[0m
+2026-12-28T04:09:33.367Z - POST /api/auth/signup
+    [32m  ΓêÜ[0m[90m should fail with weak password[0m
+2026-12-28T04:09:33.392Z - POST /api/auth/signup
+    [32m  ΓêÜ[0m[90m should fail with missing required fields[0m
+2026-12-28T04:09:33.419Z - POST /api/auth/signup
+Verification code for testuser@example.com: 570291
+2026-12-28T04:09:33.567Z - POST /api/auth/signup
+    [32m  ΓêÜ[0m[90m should fail with duplicate email[0m
+[0m    POST /api/auth/login[0m
+2026-12-28T04:09:33.593Z - POST /api/auth/signup
+Verification code for testuser@example.com: 817486
+2026-12-28T04:09:33.747Z - POST /api/auth/login
+    [32m  ΓêÜ[0m[90m should login with valid credentials[0m
+2026-12-28T04:09:33.916Z - POST /api/auth/signup
+Verification code for testuser@example.com: 812965
+2026-12-28T04:09:34.075Z - POST /api/auth/login
+    [32m  ΓêÜ[0m[90m should fail with incorrect password[0m
+2026-12-28T04:09:34.246Z - POST /api/auth/signup
+Verification code for testuser@example.com: 641118
+2026-12-28T04:09:34.394Z - POST /api/auth/login
+    [32m  ΓêÜ[0m[90m should fail with non-existent email[0m
+2026-12-28T04:09:34.424Z - POST /api/auth/signup
+Verification code for testuser@example.com: 961325
+2026-12-28T04:09:34.604Z - POST /api/auth/login
+    [32m  ΓêÜ[0m[90m should fail with missing credentials[0m
+[0m    GET /api/auth/me[0m
+2026-12-28T04:09:34.630Z - POST /api/auth/signup
+Verification code for testuser@example.com: 733724
+2026-12-28T04:09:34.772Z - GET /api/auth/me
+    [32m  ΓêÜ[0m[90m should get current user profile with valid token[0m
+2026-12-28T04:09:34.801Z - POST /api/auth/signup
+Verification code for testuser@example.com: 546190
+2026-12-28T04:09:34.945Z - GET /api/auth/me
+    [32m  ΓêÜ[0m[90m should fail without token[0m
+2026-12-28T04:09:34.964Z - POST /api/auth/signup
+Verification code for testuser@example.com: 840171
+2026-12-28T04:09:35.090Z - GET /api/auth/me
+    [32m  ΓêÜ[0m[90m should fail with invalid token[0m
+2026-12-28T04:09:35.115Z - POST /api/auth/signup
+Verification code for testuser@example.com: 182403
+2026-12-28T04:09:35.321Z - GET /api/auth/me
+    [32m  ΓêÜ[0m[90m should fail with malformed authorization header[0m
+[0m    POST /api/auth/forgot-password[0m
+2026-12-28T04:09:35.343Z - POST /api/auth/signup
+Verification code for testuser@example.com: 680713
+2026-12-28T04:09:35.476Z - POST /api/auth/forgot-password
+Password reset token for testuser@example.com: 5d319cac1738d960bb9340346c589c8185402bdbe71c536ff990d804b9d6b2ec
+    [32m  ΓêÜ[0m[90m should send password reset email for valid email[0m
+2026-12-28T04:09:35.517Z - POST /api/auth/signup
+Verification code for testuser@example.com: 320478
+2026-12-28T04:09:35.650Z - POST /api/auth/forgot-password
+    [32m  ΓêÜ[0m[90m should fail for non-existent email[0m
+2026-12-28T04:09:35.670Z - POST /api/auth/signup
+Verification code for testuser@example.com: 416536
+2026-12-28T04:09:35.800Z - POST /api/auth/forgot-password
+    [32m  ΓêÜ[0m[90m should fail without email[0m
+[0m    PUT /api/auth/update-password[0m
+2026-12-28T04:09:35.818Z - POST /api/auth/signup
+Verification code for testuser@example.com: 426272
+2026-12-28T04:09:35.948Z - PUT /api/auth/update-password
+2026-12-28T04:09:36.195Z - POST /api/auth/login
+    [32m  ΓêÜ[0m[90m should update password with correct current password[0m
+2026-12-28T04:09:36.333Z - POST /api/auth/signup
+Verification code for testuser@example.com: 720437
+2026-12-28T04:09:36.465Z - PUT /api/auth/update-password
+    [32m  ΓêÜ[0m[90m should fail with incorrect current password[0m
+2026-12-28T04:09:36.602Z - POST /api/auth/signup
+Verification code for testuser@example.com: 521656
+2026-12-28T04:09:36.732Z - PUT /api/auth/update-password
+    [32m  ΓêÜ[0m[90m should fail with weak new password[0m
+2026-12-28T04:09:36.754Z - POST /api/auth/signup
+Verification code for testuser@example.com: 570305
+2026-12-28T04:09:36.883Z - PUT /api/auth/update-password
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    POST /api/auth/logout[0m
+2026-12-28T04:09:36.903Z - POST /api/auth/signup
+Verification code for testuser@example.com: 606272
+2026-12-28T04:09:37.032Z - POST /api/auth/logout
+    [32m  ΓêÜ[0m[90m should logout successfully[0m
+Γ£à Closed test database connection
+
+[0m  Bookings API - Integration Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    POST /api/bookings[0m
+2026-12-28T04:09:38.093Z - POST /api/auth/signup
+Verification code for testuser@example.com: 502333
+2026-12-28T04:09:38.271Z - POST /api/bookings
+    [31m  4) should create booking successfully with valid data[0m
+2026-12-28T04:09:38.314Z - POST /api/auth/signup
+Verification code for testuser@example.com: 682795
+2026-12-28T04:09:38.449Z - POST /api/bookings
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+2026-12-28T04:09:38.468Z - POST /api/auth/signup
+Verification code for testuser@example.com: 406320
+2026-12-28T04:09:38.602Z - POST /api/bookings
+    [32m  ΓêÜ[0m[90m should fail with missing required fields[0m
+2026-12-28T04:09:38.625Z - POST /api/auth/signup
+Verification code for testuser@example.com: 936640
+2026-12-28T04:09:38.758Z - POST /api/bookings
+    [32m  ΓêÜ[0m[90m should fail with invalid purpose[0m
+2026-12-28T04:09:38.782Z - POST /api/auth/signup
+Verification code for testuser@example.com: 589492
+2026-12-28T04:09:38.916Z - POST /api/bookings
+    [31m  5) should fail booking on Saturday[0m
+2026-12-28T04:09:38.953Z - POST /api/auth/signup
+Verification code for testuser@example.com: 541346
+2026-12-28T04:09:39.087Z - POST /api/bookings
+2026-12-28T04:09:39.111Z - POST /api/bookings
+    [32m  ΓêÜ[0m[90m should fail with conflicting booking[0m
+2026-12-28T04:09:39.139Z - POST /api/auth/signup
+Verification code for testuser@example.com: 825646
+2026-12-28T04:09:39.277Z - POST /api/bookings
+    [32m  ΓêÜ[0m[90m should fail with non-existent room[0m
+2026-12-28T04:09:39.302Z - POST /api/auth/signup
+Verification code for testuser@example.com: 213512
+2026-12-28T04:09:39.437Z - POST /api/bookings
+    [31m  6) should fail booking past date[0m
+[0m    GET /api/bookings[0m
+2026-12-28T04:09:39.483Z - POST /api/auth/signup
+Verification code for testuser@example.com: 685561
+2026-12-28T04:09:39.622Z - GET /api/bookings
+    [32m  ΓêÜ[0m[90m should get user bookings[0m
+2026-12-28T04:09:39.652Z - POST /api/auth/signup
+Verification code for testuser@example.com: 387569
+2026-12-28T04:09:39.799Z - GET /api/bookings
+    [32m  ΓêÜ[0m[90m should filter bookings by status[0m
+2026-12-28T04:09:39.829Z - POST /api/auth/signup
+Verification code for testuser@example.com: 524080
+2026-12-28T04:09:39.976Z - GET /api/bookings
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    GET /api/bookings/upcoming/all[0m
+2026-12-28T04:09:39.995Z - POST /api/auth/signup
+Verification code for testuser@example.com: 895432
+2026-12-28T04:09:40.132Z - GET /api/bookings/upcoming/all
+    [32m  ΓêÜ[0m[90m should get upcoming bookings[0m
+2026-12-28T04:09:40.160Z - POST /api/auth/signup
+Verification code for testuser@example.com: 298660
+2026-12-28T04:09:40.295Z - GET /api/bookings/upcoming/all
+    [31m  7) should populate room and user data[0m
+[0m    GET /api/bookings/past/all[0m
+2026-12-28T04:09:40.327Z - POST /api/auth/signup
+Verification code for testuser@example.com: 893335
+2026-12-28T04:09:40.464Z - GET /api/bookings/past/all
+    [32m  ΓêÜ[0m[90m should get past bookings[0m
+[0m    GET /api/bookings/:id[0m
+2026-12-28T04:09:40.493Z - POST /api/auth/signup
+Verification code for testuser@example.com: 151629
+2026-12-28T04:09:40.638Z - GET /api/bookings/6b31e104d28b1acee8c05d37
+    [32m  ΓêÜ[0m[90m should get booking by ID[0m
+2026-12-28T04:09:40.674Z - POST /api/auth/signup
+Verification code for testuser@example.com: 191929
+2026-12-28T04:09:40.809Z - GET /api/bookings/507f1f77bcf86cd799439011
+    [32m  ΓêÜ[0m[90m should return 404 for non-existent booking[0m
+2026-12-28T04:09:40.836Z - POST /api/auth/signup
+Verification code for testuser@example.com: 131170
+2026-12-28T04:09:40.968Z - GET /api/bookings/6b31e104d28b1acee8c05d5b
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    PUT /api/bookings/:id[0m
+2026-12-28T04:09:40.987Z - POST /api/auth/signup
+Verification code for testuser@example.com: 888256
+2026-12-28T04:09:41.123Z - PUT /api/bookings/6b31e105d28b1acee8c05d6a
+    [32m  ΓêÜ[0m[90m should update booking purpose[0m
+2026-12-28T04:09:41.162Z - POST /api/auth/signup
+Verification code for testuser@example.com: 380437
+    [31m  8) should fail to update another user booking[0m
+[0m    DELETE /api/bookings/:id[0m
+2026-12-28T04:09:41.417Z - POST /api/auth/signup
+Verification code for testuser@example.com: 266459
+2026-12-28T04:09:41.552Z - DELETE /api/bookings/6b31e105d28b1acee8c05d8e
+    [32m  ΓêÜ[0m[90m should cancel booking successfully[0m
+2026-12-28T04:09:41.589Z - POST /api/auth/signup
+Verification code for testuser@example.com: 651981
+    [31m  9) should fail to cancel another user booking[0m
+2026-12-28T04:09:41.853Z - POST /api/auth/signup
+Verification code for testuser@example.com: 880533
+2026-12-28T04:09:41.989Z - DELETE /api/bookings/6b31e105d28b1acee8c05db5
+    [31m  10) should fail to cancel completed booking[0m
+2026-12-28T04:09:42.023Z - POST /api/auth/signup
+Verification code for testuser@example.com: 669365
+2026-12-28T04:09:42.159Z - DELETE /api/bookings/6b31e106d28b1acee8c05dcc
+2026-12-28T04:09:42.190Z - DELETE /api/bookings/6b31e106d28b1acee8c05dcc
+    [31m  11) should fail to cancel already cancelled booking[0m
+Γ£à Closed test database connection
+
+[0m  Rooms API - Integration Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    GET /api/rooms[0m
+2026-12-28T04:09:43.185Z - POST /api/auth/signup
+Verification code for testuser@example.com: 815410
+2026-12-28T04:09:43.337Z - POST /api/auth/signup
+Verification code for admin@test.com: 644972
+2026-12-28T04:09:43.482Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [32m  ΓêÜ[0m[90m should get all rooms without authentication[0m
+2026-12-28T04:09:43.506Z - POST /api/auth/signup
+Verification code for testuser@example.com: 106445
+2026-12-28T04:09:43.645Z - POST /api/auth/signup
+Verification code for admin@test.com: 592934
+2026-12-28T04:09:43.789Z - GET /api/rooms
+getRooms called with: { block: 'A', type: undefined, date: undefined, time: undefined }
+Block filter applied: Block A
+Found 1 rooms matching query
+    [31m  12) should filter rooms by block[0m
+2026-12-28T04:09:43.813Z - POST /api/auth/signup
+Verification code for testuser@example.com: 658187
+2026-12-28T04:09:43.944Z - POST /api/auth/signup
+Verification code for admin@test.com: 753980
+2026-12-28T04:09:44.076Z - GET /api/rooms
+getRooms called with: { block: undefined, type: 'Lab', date: undefined, time: undefined }
+Type filter applied: Lab
+Found 1 rooms matching query
+    [32m  ΓêÜ[0m[90m should filter rooms by type[0m
+2026-12-28T04:09:44.099Z - POST /api/auth/signup
+Verification code for testuser@example.com: 207035
+2026-12-28T04:09:44.232Z - POST /api/auth/signup
+Verification code for admin@test.com: 646522
+2026-12-28T04:09:44.367Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [31m  13) should filter rooms by status[0m
+2026-12-28T04:09:44.400Z - POST /api/auth/signup
+Verification code for testuser@example.com: 869218
+2026-12-28T04:09:44.534Z - POST /api/auth/signup
+Verification code for admin@test.com: 577699
+2026-12-28T04:09:44.674Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [31m  14) should filter rooms by capacity[0m
+2026-12-28T04:09:44.698Z - POST /api/auth/signup
+Verification code for testuser@example.com: 749711
+2026-12-28T04:09:44.828Z - POST /api/auth/signup
+Verification code for admin@test.com: 301615
+2026-12-28T04:09:44.963Z - GET /api/rooms
+getRooms called with: {
+  block: undefined,
+  type: undefined,
+  date: '2026-12-29',
+  time: '09:00 AM ΓÇô 10:00 AM'
+}
+Found 3 rooms matching query
+3 rooms available after filtering by time and bookings
+    [32m  ΓêÜ[0m[90m should filter rooms by date and time[0m
+2026-12-28T04:09:44.990Z - POST /api/auth/signup
+Verification code for testuser@example.com: 827611
+2026-12-28T04:09:45.123Z - POST /api/auth/signup
+Verification code for admin@test.com: 115606
+2026-12-28T04:09:45.257Z - GET /api/rooms
+getRooms called with: {
+  block: undefined,
+  type: undefined,
+  date: '2027-01-02',
+  time: '09:00 AM ΓÇô 10:00 AM'
+}
+ΓÜá∩╕Å Weekend request detected: Saturday - Returning no rooms (holiday)
+    [32m  ΓêÜ[0m[90m should return 0 rooms for Saturday[0m
+2026-12-28T04:09:45.281Z - POST /api/auth/signup
+Verification code for testuser@example.com: 619833
+2026-12-28T04:09:45.419Z - POST /api/auth/signup
+Verification code for admin@test.com: 603911
+2026-12-28T04:09:45.553Z - GET /api/rooms
+getRooms called with: {
+  block: undefined,
+  type: undefined,
+  date: '2027-01-03',
+  time: '09:00 AM ΓÇô 10:00 AM'
+}
+ΓÜá∩╕Å Weekend request detected: Sunday - Returning no rooms (holiday)
+    [32m  ΓêÜ[0m[90m should return 0 rooms for Sunday[0m
+2026-12-28T04:09:45.571Z - POST /api/auth/signup
+Verification code for testuser@example.com: 990578
+2026-12-28T04:09:45.719Z - POST /api/auth/signup
+Verification code for admin@test.com: 279954
+2026-12-28T04:09:45.861Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [31m  15) should search rooms by name[0m
+2026-12-28T04:09:45.893Z - POST /api/auth/signup
+Verification code for testuser@example.com: 702454
+2026-12-28T04:09:46.029Z - POST /api/auth/signup
+Verification code for admin@test.com: 521843
+2026-12-28T04:09:46.175Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [32m  ΓêÜ[0m[90m should sort rooms by roomNumber[0m
+2026-12-28T04:09:46.199Z - POST /api/auth/signup
+Verification code for testuser@example.com: 318442
+2026-12-28T04:09:46.329Z - POST /api/auth/signup
+Verification code for admin@test.com: 684359
+2026-12-28T04:09:46.466Z - GET /api/rooms
+getRooms called with: { block: undefined, type: undefined, date: undefined, time: undefined }
+Found 3 rooms matching query
+    [31m  16) should paginate results[0m
+[0m    GET /api/rooms/:id[0m
+2026-12-28T04:09:46.491Z - POST /api/auth/signup
+Verification code for testuser@example.com: 926239
+2026-12-28T04:09:46.632Z - POST /api/auth/signup
+Verification code for admin@test.com: 136144
+2026-12-28T04:09:46.767Z - GET /api/rooms/6b31e10ad28b1acee8c05ed4
+    [32m  ΓêÜ[0m[90m should get room by ID[0m
+2026-12-28T04:09:46.789Z - POST /api/auth/signup
+Verification code for testuser@example.com: 528116
+2026-12-28T04:09:46.914Z - POST /api/auth/signup
+Verification code for admin@test.com: 138905
+2026-12-28T04:09:47.059Z - GET /api/rooms/507f1f77bcf86cd799439011
+    [32m  ΓêÜ[0m[90m should return 404 for non-existent room[0m
+2026-12-28T04:09:47.081Z - POST /api/auth/signup
+Verification code for testuser@example.com: 174036
+2026-12-28T04:09:47.210Z - POST /api/auth/signup
+Verification code for admin@test.com: 927319
+2026-12-28T04:09:47.346Z - GET /api/rooms/invalid-id
+Get room error: CastError: Cast to ObjectId failed for value "invalid-id" (type string) at path "_id" for model 
+"Room"
+    at SchemaObjectId.cast (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schema\objectId.js:253:11)
+    at SchemaType.applySetters (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schemaType.js:1288:12)
+    at SchemaType.castForQuery (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schemaType.js:1718:17)
+    at cast (C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\cast.js:398:32)
+    at Query.cast (C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\query.js:5079:12)
+    at Query._castConditions (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:2397:10)
+    at model.Query._findOne (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:2720:8)
+    at model.Query.exec (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:4645:80)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async exports.getRoomById (C:\Users\prach\timetable 
+app\CampusSync\backend\controllers\roomController.js:178:18) {
+  stringValue: '"invalid-id"',
+  messageFormat: undefined,
+  kind: 'ObjectId',
+  value: 'invalid-id',
+  path: '_id',
+  reason: BSONError: input must be a 24 character hex string, 12 byte Uint8Array, or an integer
+      at new ObjectId (C:\Users\prach\timetable app\CampusSync\backend\node_modules\bson\lib\bson.cjs:2538:23)
+      at castObjectId (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\cast\objectid.js:25:12)
+      at SchemaObjectId.cast (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schema\objectId.js:251:12)
+      at SchemaType.applySetters (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schemaType.js:1288:12)
+      at SchemaType.castForQuery (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\schemaType.js:1718:17)
+      at cast (C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\cast.js:398:32)
+      at Query.cast (C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\query.js:5079:12)
+      at Query._castConditions (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:2397:10)
+      at model.Query._findOne (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:2720:8)
+      at model.Query.exec (C:\Users\prach\timetable 
+app\CampusSync\backend\node_modules\mongoose\lib\query.js:4645:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async exports.getRoomById (C:\Users\prach\timetable 
+app\CampusSync\backend\controllers\roomController.js:178:18),
+  valueType: 'string'
+}
+    [31m  17) should return 400 for invalid room ID format[0m
+[0m    POST /api/rooms[0m
+2026-12-28T04:09:47.372Z - POST /api/auth/signup
+Verification code for testuser@example.com: 182200
+2026-12-28T04:09:47.504Z - POST /api/auth/signup
+Verification code for admin@test.com: 938910
+2026-12-28T04:09:47.661Z - POST /api/rooms
+    [31m  18) should create room with admin token[0m
+2026-12-28T04:09:47.684Z - POST /api/auth/signup
+Verification code for testuser@example.com: 902143
+2026-12-28T04:09:47.810Z - POST /api/auth/signup
+Verification code for admin@test.com: 390278
+2026-12-28T04:09:47.943Z - POST /api/rooms
+    [32m  ΓêÜ[0m[90m should fail without admin privileges[0m
+2026-12-28T04:09:47.964Z - POST /api/auth/signup
+Verification code for testuser@example.com: 891723
+2026-12-28T04:09:48.093Z - POST /api/auth/signup
+Verification code for admin@test.com: 981079
+2026-12-28T04:09:48.224Z - POST /api/rooms
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+2026-12-28T04:09:48.242Z - POST /api/auth/signup
+Verification code for testuser@example.com: 412851
+2026-12-28T04:09:48.372Z - POST /api/auth/signup
+Verification code for admin@test.com: 575780
+2026-12-28T04:09:48.513Z - POST /api/rooms
+    [32m  ΓêÜ[0m[90m should fail with invalid data[0m
+2026-12-28T04:09:48.537Z - POST /api/auth/signup
+Verification code for testuser@example.com: 274715
+2026-12-28T04:09:48.668Z - POST /api/auth/signup
+Verification code for admin@test.com: 550533
+2026-12-28T04:09:48.809Z - POST /api/rooms
+    [32m  ΓêÜ[0m[90m should fail with duplicate roomNumber[0m
+[0m    PUT /api/rooms/:id[0m
+2026-12-28T04:09:48.831Z - POST /api/auth/signup
+Verification code for testuser@example.com: 281650
+2026-12-28T04:09:48.956Z - POST /api/auth/signup
+Verification code for admin@test.com: 563146
+2026-12-28T04:09:49.089Z - PUT /api/rooms/6b31e10dd28b1acee8c05f75
+    [32m  ΓêÜ[0m[90m should update room with admin token[0m
+2026-12-28T04:09:49.115Z - POST /api/auth/signup
+Verification code for testuser@example.com: 462043
+2026-12-28T04:09:49.246Z - POST /api/auth/signup
+Verification code for admin@test.com: 400222
+2026-12-28T04:09:49.380Z - PUT /api/rooms/6b31e10dd28b1acee8c05f8b
+    [32m  ΓêÜ[0m[90m should fail without admin privileges[0m
+2026-12-28T04:09:49.401Z - POST /api/auth/signup
+Verification code for testuser@example.com: 233920
+2026-12-28T04:09:49.530Z - POST /api/auth/signup
+Verification code for admin@test.com: 232258
+2026-12-28T04:09:49.669Z - PUT /api/rooms/507f1f77bcf86cd799439011
+    [32m  ΓêÜ[0m[90m should return 404 for non-existent room[0m
+[0m    DELETE /api/rooms/:id[0m
+2026-12-28T04:09:49.693Z - POST /api/auth/signup
+Verification code for testuser@example.com: 987029
+2026-12-28T04:09:49.833Z - POST /api/auth/signup
+Verification code for admin@test.com: 379946
+2026-12-28T04:09:49.969Z - DELETE /api/rooms/6b31e10dd28b1acee8c05fb8
+    [32m  ΓêÜ[0m[90m should delete room with admin token[0m
+2026-12-28T04:09:50.004Z - POST /api/auth/signup
+Verification code for testuser@example.com: 129620
+2026-12-28T04:09:50.131Z - POST /api/auth/signup
+Verification code for admin@test.com: 979410
+2026-12-28T04:09:50.267Z - DELETE /api/rooms/6b31e10ed28b1acee8c05fd1
+    [32m  ΓêÜ[0m[90m should fail without admin privileges[0m
+2026-12-28T04:09:50.288Z - POST /api/auth/signup
+Verification code for testuser@example.com: 571615
+2026-12-28T04:09:50.418Z - POST /api/auth/signup
+Verification code for admin@test.com: 263028
+2026-12-28T04:09:50.552Z - DELETE /api/rooms/507f1f77bcf86cd799439011
+    [32m  ΓêÜ[0m[90m should return 404 for non-existent room[0m
+[0m    GET /api/rooms/:id/availability[0m
+2026-12-28T04:09:50.577Z - POST /api/auth/signup
+Verification code for testuser@example.com: 685306
+2026-12-28T04:09:50.720Z - POST /api/auth/signup
+Verification code for admin@test.com: 935122
+2026-12-28T04:09:50.855Z - GET /api/rooms/6b31e10ed28b1acee8c05ffa/availability
+    [31m  19) should check room availability[0m
+2026-12-28T04:09:50.874Z - POST /api/auth/signup
+Verification code for testuser@example.com: 918628
+2026-12-28T04:09:51.007Z - POST /api/auth/signup
+Verification code for admin@test.com: 113624
+2026-12-28T04:09:51.153Z - GET /api/rooms/6b31e10fd28b1acee8c0600e/availability
+    [32m  ΓêÜ[0m[90m should require date and timeSlot parameters[0m
+Γ£à Closed test database connection
+
+[0m  Tasks API - Integration Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    POST /api/tasks[0m
+2026-12-28T04:09:52.188Z - POST /api/auth/signup
+Verification code for testuser@example.com: 285921
+2026-12-28T04:09:52.329Z - POST /api/tasks
+    [32m  ΓêÜ[0m[90m should create task successfully[0m
+2026-12-28T04:09:52.368Z - POST /api/auth/signup
+Verification code for testuser@example.com: 514146
+2026-12-28T04:09:52.499Z - POST /api/tasks
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+2026-12-28T04:09:52.516Z - POST /api/auth/signup
+Verification code for testuser@example.com: 567150
+2026-12-28T04:09:52.649Z - POST /api/tasks
+    [32m  ΓêÜ[0m[90m should fail with invalid category[0m
+2026-12-28T04:09:52.671Z - POST /api/auth/signup
+Verification code for testuser@example.com: 816100
+2026-12-28T04:09:52.802Z - POST /api/tasks
+    [32m  ΓêÜ[0m[90m should fail with invalid priority[0m
+[0m    GET /api/tasks[0m
+2026-12-28T04:09:52.823Z - POST /api/auth/signup
+Verification code for testuser@example.com: 361667
+    [31m  20) "before each" hook for "should get all tasks"[0m
+[0m    GET /api/tasks/my-tasks[0m
+2026-12-28T04:09:52.971Z - POST /api/auth/signup
+Verification code for testuser@example.com: 673992
+2026-12-28T04:09:53.105Z - GET /api/tasks/my-tasks
+    [31m  21) should get user tasks[0m
+2026-12-28T04:09:53.134Z - POST /api/auth/signup
+Verification code for testuser@example.com: 863105
+2026-12-28T04:09:53.270Z - GET /api/tasks/my-tasks
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    GET /api/tasks/:id[0m
+2026-12-28T04:09:53.288Z - POST /api/auth/signup
+Verification code for testuser@example.com: 319911
+2026-12-28T04:09:53.421Z - GET /api/tasks/6b31e111d28b1acee8c06091
+    [31m  22) should get task by ID[0m
+2026-12-28T04:09:53.439Z - POST /api/auth/signup
+Verification code for testuser@example.com: 145657
+2026-12-28T04:09:53.573Z - GET /api/tasks/507f1f77bcf86cd799439011
+    [31m  23) should return 404 for non-existent task[0m
+[0m    PUT /api/tasks/:id[0m
+2026-12-28T04:09:53.592Z - POST /api/auth/signup
+Verification code for testuser@example.com: 262710
+2026-12-28T04:09:53.742Z - PUT /api/tasks/6b31e111d28b1acee8c060ab
+    [32m  ΓêÜ[0m[90m should update task[0m
+2026-12-28T04:09:53.781Z - POST /api/auth/signup
+Verification code for testuser@example.com: 108373
+2026-12-28T04:09:53.930Z - PUT /api/tasks/6b31e111d28b1acee8c060bc
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    POST /api/tasks/:id/accept[0m
+2026-12-28T04:09:53.953Z - POST /api/auth/signup
+Verification code for testuser@example.com: 977085
+2026-12-28T04:09:54.091Z - POST /api/tasks/6b31e112d28b1acee8c060c9/accept
+    [31m  24) should accept task[0m
+2026-12-28T04:09:54.121Z - POST /api/auth/signup
+Verification code for testuser@example.com: 408289
+2026-12-28T04:09:54.260Z - POST /api/tasks/6b31e112d28b1acee8c060d9/accept
+2026-12-28T04:09:54.277Z - POST /api/tasks/6b31e112d28b1acee8c060d9/accept
+    [31m  25) should fail if already assigned[0m
+[0m    POST /api/tasks/:id/complete[0m
+2026-12-28T04:09:54.307Z - POST /api/auth/signup
+Verification code for testuser@example.com: 351076
+2026-12-28T04:09:54.447Z - POST /api/tasks/6b31e112d28b1acee8c060ec/complete
+    [31m  26) should complete task[0m
+2026-12-28T04:09:54.478Z - POST /api/auth/signup
+Verification code for testuser@example.com: 904178
+2026-12-28T04:09:54.619Z - POST /api/tasks/6b31e112d28b1acee8c060ff/complete
+    [31m  27) should fail if not assigned to user[0m
+[0m    POST /api/tasks/:id/comments[0m
+2026-12-28T04:09:54.659Z - POST /api/auth/signup
+Verification code for testuser@example.com: 734543
+2026-12-28T04:09:54.799Z - POST /api/tasks/6b31e112d28b1acee8c06110/comments
+    [31m  28) should add comment to task[0m
+2026-12-28T04:09:54.820Z - POST /api/auth/signup
+Verification code for testuser@example.com: 938209
+2026-12-28T04:09:54.950Z - POST /api/tasks/6b31e112d28b1acee8c0611e/comments
+    [32m  ΓêÜ[0m[90m should fail without authentication[0m
+[0m    DELETE /api/tasks/:id[0m
+2026-12-28T04:09:54.967Z - POST /api/auth/signup
+Verification code for testuser@example.com: 763362
+2026-12-28T04:09:55.100Z - DELETE /api/tasks/6b31e113d28b1acee8c0612b
+    [32m  ΓêÜ[0m[90m should delete task[0m
+2026-12-28T04:09:55.127Z - POST /api/auth/signup
+Verification code for testuser@example.com: 546558
+2026-12-28T04:09:55.259Z - POST /api/auth/signup
+Verification code for another@example.com: 732524
+2026-12-28T04:09:55.387Z - DELETE /api/tasks/6b31e113d28b1acee8c0613c
+    [32m  ΓêÜ[0m[90m should fail to delete if not creator[0m
+Γ£à Closed test database connection
+
+[0m  Booking Model - Unit Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    Booking Creation[0m
+    [32m  ΓêÜ[0m[90m should create a valid booking successfully[0m
+    [32m  ΓêÜ[0m[90m should fail without required fields[0m
+    [32m  ΓêÜ[0m[90m should validate purpose enum[0m
+    [32m  ΓêÜ[0m[90m should validate status enum[0m
+    [32m  ΓêÜ[0m[90m should store date as Date object[0m
+    [32m  ΓêÜ[0m[90m should populate user and room references[0m
+[0m    Booking Queries[0m
+    [32m  ΓêÜ[0m[90m should find bookings by user[0m
+    [32m  ΓêÜ[0m[90m should find bookings by room[0m
+    [32m  ΓêÜ[0m[90m should find bookings by status[0m
+    [32m  ΓêÜ[0m[90m should find bookings by date[0m
+    [32m  ΓêÜ[0m[90m should find upcoming bookings[0m
+    [32m  ΓêÜ[0m[90m should find past bookings[0m
+[0m    Booking Updates[0m
+    [32m  ΓêÜ[0m[90m should update booking status[0m
+    [32m  ΓêÜ[0m[90m should update booking purpose[0m
+    [32m  ΓêÜ[0m[90m should update timeSlot[0m
+[0m    Booking Deletion[0m
+    [32m  ΓêÜ[0m[90m should delete booking successfully[0m
+[0m    Booking Conflict Detection[0m
+    [32m  ΓêÜ[0m[90m should detect conflicting bookings[0m
+    [32m  ΓêÜ[0m[90m should allow multiple bookings at different times[0m
+    [32m  ΓêÜ[0m[90m should allow same time slot on different dates[0m
+[0m    Booking Timestamps[0m
+    [32m  ΓêÜ[0m[90m should set createdAt on creation[0m
+    [32m  ΓêÜ[0m[90m should update updatedAt on modification[0m
+Γ£à Closed test database connection
+
+[0m  Room Model - Unit Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    Room Creation[0m
+    [32m  ΓêÜ[0m[90m should create a valid room successfully[0m
+    [32m  ΓêÜ[0m[90m should fail without required fields[0m
+    [32m  ΓêÜ[0m[90m should fail with duplicate roomNumber[0m
+    [32m  ΓêÜ[0m[90m should create room with default isAvailable true[0m
+    [32m  ΓêÜ[0m[90m should validate room type enum[0m
+    [32m  ΓêÜ[0m[90m should validate block enum[0m
+    [32m  ΓêÜ[0m[90m should store amenities array correctly[0m
+    [32m  ΓêÜ[0m[90m should store capacity as number[0m
+[0m    Room Queries[0m
+    [32m  ΓêÜ[0m[90m should find room by roomNumber[0m
+    [32m  ΓêÜ[0m[90m should find rooms by block[0m
+    [32m  ΓêÜ[0m[90m should find rooms by type[0m
+    [32m  ΓêÜ[0m[90m should find available rooms[0m
+    [32m  ΓêÜ[0m[90m should find rooms with capacity filter[0m
+    [32m  ΓêÜ[0m[90m should find rooms by floor[0m
+[0m    Room Updates[0m
+    [32m  ΓêÜ[0m[90m should update room availability[0m
+    [32m  ΓêÜ[0m[90m should update room amenities[0m
+    [32m  ΓêÜ[0m[90m should update room capacity[0m
+    [32m  ΓêÜ[0m[90m should not allow duplicate roomNumber on update[0m
+[0m    Room Deletion[0m
+    [32m  ΓêÜ[0m[90m should delete room successfully[0m
+[0m    Room Advanced Queries[0m
+    [32m  ΓêÜ[0m[90m should filter rooms with multiple conditions[0m
+    [32m  ΓêÜ[0m[90m should sort rooms by roomNumber[0m
+    [32m  ΓêÜ[0m[90m should limit and paginate results[0m
+    [32m  ΓêÜ[0m[90m should count total rooms[0m
+    [32m  ΓêÜ[0m[90m should find rooms with specific amenity[0m
+Γ£à Closed test database connection
+
+[0m  User Model - Unit Tests[0m
+(node:20620) [MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option: useNewUrlParser has no effect 
+since Node.js Driver version 4.0.0 and will be removed in the next major version
+(node:20620) [MONGODB DRIVER] Warning: useUnifiedTopology is a deprecated option: useUnifiedTopology has no 
+effect since Node.js Driver version 4.0.0 and will be removed in the next major version
+Γ£à Connected to in-memory test database
+[0m    User Creation[0m
+    [32m  ΓêÜ[0m[90m should create a valid user successfully[0m
+    [32m  ΓêÜ[0m[90m should hash password before saving[0m
+    [32m  ΓêÜ[0m[90m should create admin user with correct role[0m
+    [32m  ΓêÜ[0m[90m should fail with invalid email format[0m
+    [32m  ΓêÜ[0m[90m should fail with weak password[0m
+    [32m  ΓêÜ[0m[90m should fail without required fields[0m
+    [32m  ΓêÜ[0m[90m should fail with duplicate email[0m
+[0m    User Methods[0m
+    [32m  ΓêÜ[0m[90m should match correct password with comparePassword method[0m
+    [32m  ΓêÜ[0m[90m should not match incorrect password[0m
+    [32m  ΓêÜ[0m[90m should generate email verification code[0m
+[0m    User Queries[0m
+    [32m  ΓêÜ[0m[90m should find user by email[0m
+    [32m  ΓêÜ[0m[90m should filter users by role[0m
+    [32m  ΓêÜ[0m[90m should not expose password in toJSON[0m
+[0m    User Updates[0m
+    [32m  ΓêÜ[0m[90m should update user profile fields[0m
+    [32m  ΓêÜ[0m[90m should verify email[0m
+    [32m  ΓêÜ[0m[90m should not allow changing to duplicate email[0m
+[0m    User Deletion[0m
+    [32m  ΓêÜ[0m[90m should delete user successfully[0m
+    [32m  ΓêÜ[0m[90m should cascade delete related data[0m
+Γ£à Closed test database connection
+
+
+[92m [0m[32m 129 passing[0m[90m (35s)[0m
+[31m  28 failing[0m
+
+[0m  1) E2E - Complete Booking Flow
+       should complete full booking lifecycle:
+[0m[31m     TypeError: Cannot read properties of undefined (reading '_id')[0m[90m
+      at Context.<anonymous> (test\e2e\booking-flow.test.js:38:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  2) E2E - Complete Booking Flow
+       should handle weekend booking restriction:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 201[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-201[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\e2e\booking-flow.test.js:214:32)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  3) E2E - Complete Booking Flow
+       should handle concurrent booking attempts:
+
+      [31mAssertionError: expected [ 201, 201 ] to deeply equal [ 201, 400 ][0m
+      [32m+ expected[0m [31m- actual[0m
+
+       [
+         201
+      [31m-  201[0m
+      [32m+  400[0m
+       ]
+      [0m[90m
+      at Context.<anonymous> (test\e2e\booking-flow.test.js:268:30)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  4) Bookings API - Integration Tests
+       POST /api/bookings
+         should create booking successfully with valid data:
+[0m[31m     AssertionError: expected { ΓÇª(4) } to equal '6b31e102d28b1acee8c05c37'[0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:57:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  5) Bookings API - Integration Tests
+       POST /api/bookings
+         should fail booking on Saturday:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 201[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-201[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:108:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  6) Bookings API - Integration Tests
+       POST /api/bookings
+         should fail booking past date:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 201[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-201[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:163:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  7) Bookings API - Integration Tests
+       GET /api/bookings/upcoming/all
+         should populate room and user data:
+[0m[31m     AssertionError: expected '6b31e104d28b1acee8c05d0e' to have property 'email'[0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:253:36)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  8) Bookings API - Integration Tests
+       PUT /api/bookings/:id
+         should fail to update another user booking:
+[0m[31m     TypeError: anotherUser.getSignedJwtToken is not a function[0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:353:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  9) Bookings API - Integration Tests
+       DELETE /api/bookings/:id
+         should fail to cancel another user booking:
+[0m[31m     TypeError: anotherUser.getSignedJwtToken is not a function[0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:398:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  10) Bookings API - Integration Tests
+       DELETE /api/bookings/:id
+         should fail to cancel completed booking:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 200[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-200[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:417:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  11) Bookings API - Integration Tests
+       DELETE /api/bookings/:id
+         should fail to cancel already cancelled booking:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 200[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-200[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\bookings.test.js:433:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  12) Rooms API - Integration Tests
+       GET /api/rooms
+         should filter rooms by block:
+
+      [31mAssertionError: expected 'Block A' to equal 'A'[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-Block A[0m
+      [32m+A[0m
+      [0m[90m
+      at C:\Users\prach\timetable app\CampusSync\backend\test\integration\rooms.test.js:65:31
+      at Array.forEach (<anonymous>)
+      at Context.<anonymous> (test\integration\rooms.test.js:64:22)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  13) Rooms API - Integration Tests
+       GET /api/rooms
+         should filter rooms by status:
+[0m[31m     AssertionError: expected undefined to equal 'Available'[0m[90m
+      at C:\Users\prach\timetable app\CampusSync\backend\test\integration\rooms.test.js:87:32
+      at Array.forEach (<anonymous>)
+      at Context.<anonymous> (test\integration\rooms.test.js:86:22)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  14) Rooms API - Integration Tests
+       GET /api/rooms
+         should filter rooms by capacity:
+
+      [31mAssertionError: expected 40 to be at least 50[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-40[0m
+      [32m+50[0m
+      [0m[90m
+      at C:\Users\prach\timetable app\CampusSync\backend\test\integration\rooms.test.js:98:40
+      at Array.forEach (<anonymous>)
+      at Context.<anonymous> (test\integration\rooms.test.js:97:22)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  15) Rooms API - Integration Tests
+       GET /api/rooms
+         should search rooms by name:
+[0m[31m     TypeError: Cannot read properties of undefined (reading 'toLowerCase')[0m[90m
+      at C:\Users\prach\timetable app\CampusSync\backend\test\integration\rooms.test.js:165:26
+      at Array.forEach (<anonymous>)
+      at Context.<anonymous> (test\integration\rooms.test.js:164:22)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  16) Rooms API - Integration Tests
+       GET /api/rooms
+         should paginate results:
+
+      [31mAssertionError: expected [ { ΓÇª(17) }, { ΓÇª(17) }, { ΓÇª(17) } ] to have a length at most 2 but got 3[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-3[0m
+      [32m+2[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\rooms.test.js:186:50)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  17) Rooms API - Integration Tests
+       GET /api/rooms/:id
+         should return 400 for invalid room ID format:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 400 but got 500[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-500[0m
+      [32m+400[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\rooms.test.js:218:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  18) Rooms API - Integration Tests
+       POST /api/rooms
+         should create room with admin token:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 201 but got 400[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-400[0m
+      [32m+201[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\rooms.test.js:230:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  19) Rooms API - Integration Tests
+       GET /api/rooms/:id/availability
+         should check room availability:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 200 but got 400[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-400[0m
+      [32m+200[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\rooms.test.js:376:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  20) Tasks API - Integration Tests
+       GET /api/tasks
+         "before each" hook for "should get all tasks":
+[0m[31m     ValidationError: Task validation failed: category: `Maintenance` is not a valid enum value for path `category`.[0m[90m
+      at Document.invalidate (node_modules\mongoose\lib\document.js:3401:32)
+      at C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\document.js:3162:17
+      at C:\Users\prach\timetable app\CampusSync\backend\node_modules\mongoose\lib\schemaType.js:1443:9
+      at process.processTicksAndRejections (node:internal/process/task_queues:84:11)
+[0m
+[0m  21) Tasks API - Integration Tests
+       GET /api/tasks/my-tasks
+         should get user tasks:
+[0m[31m     AssertionError: expected undefined to be an array[0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:174:36)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  22) Tasks API - Integration Tests
+       GET /api/tasks/:id
+         should get task by ID:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 200 but got 401[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-401[0m
+      [32m+200[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:199:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  23) Tasks API - Integration Tests
+       GET /api/tasks/:id
+         should return 404 for non-existent task:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 404 but got 401[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-401[0m
+      [32m+404[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:208:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  24) Tasks API - Integration Tests
+       POST /api/tasks/:id/accept
+         should accept task:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 200 but got 400[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-400[0m
+      [32m+200[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:261:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  25) Tasks API - Integration Tests
+       POST /api/tasks/:id/accept
+         should fail if already assigned:
+[0m[31m     AssertionError: expected 'Cannot accept your own task' to include 'already assigned'[0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:280:35)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  26) Tasks API - Integration Tests
+       POST /api/tasks/:id/complete
+         should complete task:
+[0m[31m     AssertionError: expected undefined to equal 'Task completed successfully'[0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:306:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  27) Tasks API - Integration Tests
+       POST /api/tasks/:id/complete
+         should fail if not assigned to user:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 403 but got 200[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-200[0m
+      [32m+403[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:323:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+[0m  28) Tasks API - Integration Tests
+       POST /api/tasks/:id/comments
+         should add comment to task:
+
+      [31mAssertionError: expected Response{ _events: {}, ΓÇª(35), ΓÇª(2) } to have status code 200 but got 400[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-400[0m
+      [32m+200[0m
+      [0m[90m
+      at Context.<anonymous> (test\integration\tasks.test.js:345:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[0m
+
+

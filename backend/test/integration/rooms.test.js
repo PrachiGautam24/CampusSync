@@ -25,9 +25,11 @@ describe('Rooms API - Integration Tests', () => {
       .send(validUser);
     userToken = userRes.body.token;
 
-    // Create admin user
-    const admin = await User.create({ ...adminUser, isVerified: true });
-    adminToken = admin.getSignedJwtToken();
+    // Create admin user via signup
+    const adminRes = await request
+      .post('/api/auth/signup')
+      .send({ ...adminUser, email: 'admin@test.com' }); // ✅ Use different email
+    adminToken = adminRes.body.token;
 
     // Seed some rooms
     await Room.insertMany(rooms);
